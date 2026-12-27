@@ -1,0 +1,272 @@
+{
+  "metadata": {
+    "description": "Synthetic Grade 8 science mini-corpus for AgentTrust collaborative demos. Contains zero personal or external data.",
+    "version": "1.0"
+  },
+  "topics": {
+    "photosynthesis": {
+      "title": "Photosynthesis & Plant Energy",
+      "grade": "Grade 8",
+      "chunks": [
+        {
+          "citation_id": "BIO-PS-01",
+          "text": "Photosynthesis is the process by which green plants convert sunlight, water, and carbon dioxide into glucose and oxygen inside specialized organelles called chloroplasts.",
+          "question": {
+            "prompt": "Which inputs do green plants combine with sunlight during photosynthesis?",
+            "options": [
+              "Water and carbon dioxide",
+              "Oxygen and nitrogen",
+              "Glucose and oxygen",
+              "Starch and hydrogen"
+            ],
+            "answer_index": 0,
+            "explanation": "Chloroplasts use sunlight energy to combine water and carbon dioxide into glucose and oxygen."
+          }
+        },
+        {
+          "citation_id": "BIO-PS-02",
+          "text": "Chlorophyll is the green pigment inside chloroplasts that absorbs red and blue wavelengths of sunlight while reflecting green light, giving leaves their characteristic color.",
+          "question": {
+            "prompt": "Why do most plant leaves appear green to the human eye?",
+            "options": [
+              "Chlorophyll absorbs green light and emits blue light",
+              "Chlorophyll reflects green light while absorbing red and blue wavelengths",
+              "Leaves store green oxygen bubbles on their surface",
+              "Water inside stems turns sunlight into green pigment"
+            ],
+            "answer_index": 1,
+            "explanation": "Chlorophyll reflects green wavelengths and absorbs red and blue sunlight, making leaves look green."
+          }
+        },
+        {
+          "citation_id": "BIO-PS-03",
+          "text": "Stomata are microscopic pores on the underside of leaves that open to let carbon dioxide enter for photosynthesis and release oxygen and water vapor back into the air.",
+          "question": {
+            "prompt": "What is the primary role of stomata during photosynthesis?",
+            "options": [
+              "Anchoring roots firmly into moist soil",
+              "Storing extra starch for winter dormancy",
+              "Allowing carbon dioxide to enter and oxygen to exit leaves",
+              "Transporting sugars down to the plant roots"
+            ],
+            "answer_index": 2,
+            "explanation": "Stomata are microscopic leaf pores that exchange gases by taking in carbon dioxide and releasing oxygen."
+          }
+        },
+        {
+          "citation_id": "BIO-PS-04",
+          "text": "During the light-independent Calvin cycle in the stroma, plants use chemical energy molecules called ATP and NADPH to fix carbon dioxide into sugar molecules.",
+          "question": {
+            "prompt": "Which energy-carrying molecules power sugar production in the Calvin cycle?",
+            "options": [
+              "DNA and RNA",
+              "Sodium and chloride",
+              "Hemoglobin and insulin",
+              "ATP and NADPH"
+            ],
+            "answer_index": 3,
+            "explanation": "In the stroma, the Calvin cycle uses ATP and NADPH to convert carbon dioxide into sugar molecules."
+          }
+        }
+      ]
+    },
+    "newtons_laws": {
+      "title": "Newton's Laws of Motion",
+      "grade": "Grade 8",
+      "chunks": [
+        {
+          "citation_id": "PHY-NL-01",
+          "text": "Newton's first law of motion, the law of inertia, states that an object at rest stays at rest and an object in motion keeps moving at constant velocity unless acted on by a net external force.",
+          "question": {
+            "prompt": "According to Newton's first law, when does an object change its velocity?",
+            "options": [
+              "When a net external force acts on it",
+              "Whenever its color changes",
+              "Only when gravity drops to zero",
+              "After moving for exactly ten seconds"
+            ],
+            "answer_index": 0,
+            "explanation": "Inertia keeps velocity constant until an unbalanced net external force acts on the object."
+          }
+        },
+        {
+          "citation_id": "PHY-NL-02",
+          "text": "Newton's second law connects force, mass, and acceleration through the equation F = m * a, meaning heavier objects require greater force to reach the same acceleration.",
+          "question": {
+            "prompt": "If the same net force pushes a heavy cart and a light cart, which accelerates faster?",
+            "options": [
+              "The heavy cart accelerates faster",
+              "The light cart accelerates faster",
+              "Both accelerate at identical rates",
+              "Neither cart can accelerate"
+            ],
+            "answer_index": 1,
+            "explanation": "From F = m * a, acceleration is inversely proportional to mass, so the lighter cart accelerates faster."
+          }
+        },
+        {
+          "citation_id": "PHY-NL-03",
+          "text": "Newton's third law explains that forces always come in equal and opposite pairs: when one object exerts a force on a second object, the second pushes back with equal magnitude in the opposite direction.",
+          "question": {
+            "prompt": "When a swimmer pushes water backward, what causes the swimmer to move forward?",
+            "options": [
+              "Water freezes behind the swimmer's feet",
+              "Air pressure pulls the swimmer ahead",
+              "Water exerts an equal and opposite forward force on the swimmer",
+              "Gravity stops acting horizontally"
+            ],
+            "answer_index": 2,
+            "explanation": "Newton's third law states the water pushes back with an equal and opposite reaction force."
+          }
+        },
+        {
+          "citation_id": "PHY-NL-04",
+          "text": "Friction is a contact force that opposes sliding motion between two surfaces, converting some kinetic energy into thermal energy and slowing moving objects down.",
+          "question": {
+            "prompt": "Why does a rolling soccer ball eventually stop on grass?",
+            "options": [
+              "Its mass slowly evaporates into air",
+              "The grass removes its inertia permanently",
+              "Newton's third law stops working",
+              "Friction opposes its motion and turns kinetic energy into heat"
+            ],
+            "answer_index": 3,
+            "explanation": "Friction acts against the ball's motion, gradually transferring kinetic energy into thermal energy."
+          }
+        }
+      ]
+    },
+    "water_cycle": {
+      "title": "The Water Cycle & Weather",
+      "grade": "Grade 8",
+      "chunks": [
+        {
+          "citation_id": "GEO-WC-01",
+          "text": "Evaporation occurs when solar energy warms liquid water in oceans, lakes, and rivers, turning surface molecules into water vapor that rises into the atmosphere.",
+          "question": {
+            "prompt": "What energy source drives evaporation across Earth's oceans and lakes?",
+            "options": [
+              "Solar energy from the Sun",
+              "Magnetic fields from the poles",
+              "Sound waves from thunder",
+              "Tidal pull from distant planets"
+            ],
+            "answer_index": 0,
+            "explanation": "Solar energy heats surface liquid water so molecules gain energy and rise as water vapor."
+          }
+        },
+        {
+          "citation_id": "GEO-WC-02",
+          "text": "Condensation happens when rising water vapor cools high in the troposphere and changes back into tiny liquid droplets around microscopic dust particles, forming clouds.",
+          "question": {
+            "prompt": "How do clouds form during the water cycle?",
+            "options": [
+              "Liquid rain freezes directly underground",
+              "Rising water vapor cools and condenses into droplets around dust particles",
+              "Sunlight melts solid nitrogen gas in the sky",
+              "Ocean salt rises and traps sunlight"
+            ],
+            "answer_index": 1,
+            "explanation": "Clouds form when cooling water vapor condenses into tiny droplets on microscopic particles in air."
+          }
+        },
+        {
+          "citation_id": "GEO-WC-03",
+          "text": "Precipitation falls to Earth as rain, snow, sleet, or hail once cloud droplets collide and grow too heavy for upward air currents to keep suspended.",
+          "question": {
+            "prompt": "When does water fall from a cloud as precipitation?",
+            "options": [
+              "Whenever the Sun shines directly on oceans",
+              "When clouds reach exactly zero thickness",
+              "When droplets grow too heavy for updrafts to hold them aloft",
+              "Only during midnight high tides"
+            ],
+            "answer_index": 2,
+            "explanation": "Gravity pulls rain, snow, sleet, or hail down once droplets become heavier than upward air currents."
+          }
+        },
+        {
+          "citation_id": "GEO-WC-04",
+          "text": "Surface runoff and infiltration return rainwater to rivers, aquifers, and oceans, closing the water cycle and replenishing freshwater supplies for ecosystems.",
+          "question": {
+            "prompt": "Which process replenishes underground freshwater aquifers after rainfall?",
+            "options": [
+              "Sublimation",
+              "Condensation",
+              "Radiation",
+              "Infiltration"
+            ],
+            "answer_index": 3,
+            "explanation": "Infiltration lets rainwater soak through soil to recharge underground aquifers."
+          }
+        }
+      ]
+    },
+    "circuits": {
+      "title": "Simple Electric Circuits",
+      "grade": "Grade 8",
+      "chunks": [
+        {
+          "citation_id": "PHY-EC-01",
+          "text": "An electric circuit requires a closed conductive loop connected to a voltage source such as a battery so electrons can flow continuously as electric current.",
+          "question": {
+            "prompt": "What happens if a switch opens a gap in a simple bulb circuit?",
+            "options": [
+              "The loop breaks and current stops flowing",
+              "Current doubles through the air gap",
+              "The battery instantly reverses polarity",
+              "The bulb burns twice as brightly"
+            ],
+            "answer_index": 0,
+            "explanation": "Electric current needs a closed conductive loop; opening the switch breaks the path and stops flow."
+          }
+        },
+        {
+          "citation_id": "PHY-EC-02",
+          "text": "Ohm's law relates voltage, current, and resistance with V = I * R, showing that higher resistance reduces current when voltage stays constant.",
+          "question": {
+            "prompt": "Keeping voltage constant, what happens to current if resistance increases?",
+            "options": [
+              "Current increases rapidly",
+              "Current decreases",
+              "Current becomes negative",
+              "Current remains unchanged"
+            ],
+            "answer_index": 1,
+            "explanation": "By Ohm's law (V = I * R), increasing resistance at fixed voltage decreases electric current."
+          }
+        },
+        {
+          "citation_id": "PHY-EC-03",
+          "text": "In a series circuit, components share a single path, so the same current flows through every resistor and one failed bulb interrupts the entire circuit.",
+          "question": {
+            "prompt": "Why does removing one bulb turn off all others in a series circuit?",
+            "options": [
+              "The remaining bulbs lose their resistance",
+              "Electricity only travels backwards",
+              "All bulbs share one single conductive path",
+              "Parallel branches cancel the voltage"
+            ],
+            "answer_index": 2,
+            "explanation": "A series circuit has only one loop, so one broken component interrupts current to every bulb."
+          }
+        },
+        {
+          "citation_id": "PHY-EC-04",
+          "text": "In a parallel circuit, each branch connects directly across the battery, allowing remaining bulbs to stay lit at full voltage even if another branch opens.",
+          "question": {
+            "prompt": "What is a major advantage of wiring home lamps in parallel rather than series?",
+            "options": [
+              "It eliminates the need for any wires",
+              "It stops batteries from storing energy",
+              "It forces every lamp to turn on together",
+              "Other lamps stay lit if one bulb burns out"
+            ],
+            "answer_index": 3,
+            "explanation": "Parallel branches connect independently across the voltage source so one open bulb does not cut off others."
+          }
+        }
+      ]
+    }
+  }
+}
