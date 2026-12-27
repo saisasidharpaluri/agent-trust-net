@@ -13,8 +13,9 @@ const TIER_SHORT = {
   TIER_0_QUARANTINED: "T0 Quarantined",
 };
 
+// High-contrast editorial ink palette for light paper background
 const CHART_COLORS = [
-  "#38bdf8", "#10b981", "#a78bfa", "#f59e0b", "#ef4444", "#f472b6", "#2dd4bf", "#fb923c",
+  "#156243", "#1d4ed8", "#7c2d12", "#6d28d9", "#b42318", "#0f766e", "#9a5700", "#374151",
 ];
 
 function esc(str) {
@@ -26,23 +27,17 @@ function esc(str) {
 }
 
 function tierColor(tier) {
-  if (tier === "TIER_3_TRUSTED") return "#10b981";
-  if (tier === "TIER_2_STANDARD") return "#38bdf8";
-  if (tier === "TIER_1_PROBATION") return "#f59e0b";
-  return "#ef4444";
+  if (tier === "TIER_3_TRUSTED") return "#156243";
+  if (tier === "TIER_2_STANDARD") return "#1d4ed8";
+  if (tier === "TIER_1_PROBATION") return "#9a5700";
+  return "#b42318";
 }
 
-function decisionBadgeClass(d) {
-  if (d === "ALLOW" || d === "BLOCKED" || d === "CAUGHT") return "badge-ok";
-  if (d === "ESCALATE" || d === "MITIGATED") return "badge-warn";
-  if (d === "DENY" || d === "SLASH" || d === "BYPASSED" || d === "PARTIAL") return "badge-bad";
-  return "badge-neutral";
-}
-
-function statusBadgeClass(status) {
-  if (status === "ACTIVE") return "badge-ok";
-  if (status === "PROBATION" || status === "PAUSED") return "badge-warn";
-  return "badge-bad";
+function stampClass(d) {
+  if (d === "ALLOW" || d === "BLOCKED" || d === "CAUGHT" || d === "PASS" || d === "ACTIVE" || d === "COMPLETED") return "stamp-ok";
+  if (d === "ESCALATE" || d === "MITIGATED" || d === "PROBATION" || d === "PAUSED" || d === "SELF-HEALED") return "stamp-warn";
+  if (d === "DENY" || d === "SLASH" || d === "BYPASSED" || d === "PARTIAL" || d === "QUARANTINED" || d === "KILLED" || d === "FAIL") return "stamp-bad";
+  return "stamp-neutral";
 }
 
 function shortId(id) {
@@ -64,6 +59,16 @@ function clearBanner() {
   document.getElementById("banner").className = "banner hidden";
 }
 
+function setNarrative(tag, cls, html) {
+  const tagEl = document.getElementById("narrative-tag");
+  const textEl = document.getElementById("narrative-text");
+  if (tagEl) {
+    tagEl.className = `stamp ${cls}`;
+    tagEl.textContent = tag;
+  }
+  if (textEl) textEl.innerHTML = html;
+}
+
 async function apiFetch(url, opts = {}) {
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json" },
@@ -78,7 +83,7 @@ async function apiFetch(url, opts = {}) {
 }
 
 function setBusy(busy) {
-  document.querySelectorAll(".action-dock button, #btn-reset, #btn-verify-ledger").forEach((b) => {
+  document.querySelectorAll(".controls-inline button, #btn-reset, #btn-verify-ledger").forEach((b) => {
     b.disabled = busy;
   });
 }
@@ -94,6 +99,7 @@ function applySnapshot(snap) {
   renderTopics();
   renderKPIs();
   renderTopology();
+  renderNarrativeFromState();
   renderAgents();
   renderTeamwork();
   renderAttacks();
@@ -106,11 +112,11 @@ function renderTopState() {
   const llmPill = document.getElementById("llm-pill");
   if (llm && llmPill) {
     if (llm.mode === "llm") {
-      llmPill.className = "pill badge-info";
+      llmPill.className = "status-tag llm";
       llmPill.textContent = `LLM: ${llm.provider}`;
       llmPill.title = `${llm.provider} (${llm.model}) — ${llm.reason}`;
     } else {
-      llmPill.className = "pill pill-muted";
+      llmPill.className = "status-tag";
       llmPill.textContent = "AI: Deterministic";
       llmPill.title = llm.reason || "Zero-key deterministic mode";
     }
@@ -118,11 +124,11 @@ function renderTopState() {
   const estop = Boolean(state.snapshot.emergency_stop);
   const btn = document.getElementById("btn-estop");
   if (estop) {
-    btn.textContent = "RESUME NETWORK";
+    btn.textContent = "Resume Network";
     btn.classList.add("stopped");
     showBanner("EMERGENCY STOP ACTIVE — All agent task executions and signed envelopes are halted.", "bad");
   } else {
-    btn.textContent = "EMERGENCY STOP";
+    btn.textContent = "Emergency Stop";
     btn.classList.remove("stopped");
   }
 }
@@ -150,12 +156,46 @@ function renderKPIs() {
   document.getElementById("kpi-threats").textContent = `${threats}`;
   const led = document.getElementById("kpi-ledger");
   led.textContent = integrity.valid ? `VALID (${integrity.total_events})` : "TAMPERED";
-  led.className = `kpi-value ${integrity.valid ? "kpi-ok" : "kpi-bad"}`;
+  led.className = `metric-num ${integrity.valid ? "metric-ok" : "metric-bad"}`;
+}
+
+function renderNarrativeFromState() {
+  const latestAttack = (state.snapshot.attack_reports || [])[0];
+  const latestRun = (state.snapshot.runs || [])[0]?.result;
+  const lastAudit = (state.snapshot.recent_audit || [])[0];
+
+  if (!latestAttack && !latestRun) {
+    setNarrative(
+      "READY",
+      "stamp-neutral",
+      "Three verified agents — <strong>Nova</strong> (Researcher), <strong>Forge</strong> (Quiz Author), and <strong>Aegis</strong> (Verifier) — hold isolated Ed25519 keys. Run a collaborative task or trigger any attack above to inspect the live response."
+    );
+    return;
+  }
+
+  // Show whichever happened more recently
+  const attTs = latestAttack?.executed_at_ms || 0;
+  const runTs = (state.snapshot.runs || [])[0]?.created_at_ms || 0;
+  if (attTs >= runTs && latestAttack) {
+    setNarrative(
+      latestAttack.overall_outcome,
+      stampClass(latestAttack.overall_outcome),
+      `<strong>${esc(latestAttack.title)}:</strong> ${esc(latestAttack.network_response)}`
+    );
+  } else if (latestRun) {
+    const tag = latestRun.self_healed ? "SELF-HEALED" : latestRun.status;
+    setNarrative(
+      tag,
+      stampClass(tag),
+      `<strong>${esc(latestRun.topic_title)}</strong> completed via autonomous discovery: <strong>${esc(latestRun.team.researcher)}</strong> &rarr; <strong>${esc(latestRun.team.author)}</strong> &rarr; <strong>${esc(latestRun.team.verifier)}</strong> in <span class="mono">${latestRun.duration_ms} ms</span> (mode: <span class="mono">${esc(latestRun.ai_mode || "deterministic")}</span>).`
+    );
+  } else if (lastAudit) {
+    setNarrative(lastAudit.decision, stampClass(lastAudit.decision), esc(lastAudit.reason));
+  }
 }
 
 function deriveRecentEdges() {
   const events = (state.snapshot.recent_audit || []).slice(0, 18);
-  const hubPos = { x: 380, y: 180 };
   const edges = [];
   const seen = new Set();
 
@@ -164,11 +204,11 @@ function deriveRecentEdges() {
     const key = `${ev.actor_id}->${ev.target_id}:${ev.decision}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    let color = "#38bdf8";
-    if (ev.decision === "ALLOW") color = "#10b981";
-    else if (ev.decision === "ESCALATE") color = "#f59e0b";
-    else if (ev.decision === "DENY" || ev.decision === "SLASH") color = "#ef4444";
-    edges.push({ from: ev.actor_id, to: ev.target_id, color, decision: ev.decision, hubPos });
+    let color = "#1d4ed8";
+    if (ev.decision === "ALLOW") color = "#156243";
+    else if (ev.decision === "ESCALATE") color = "#9a5700";
+    else if (ev.decision === "DENY" || ev.decision === "SLASH") color = "#b42318";
+    edges.push({ from: ev.actor_id, to: ev.target_id, color, decision: ev.decision });
     if (edges.length >= 10) break;
   }
   return edges;
@@ -179,7 +219,6 @@ function renderTopology() {
   const agents = state.snapshot.agents || [];
   const W = 800, H = 410, cx = 400, cy = 196;
 
-  // Honest core team sits on a spacious inner ring; adversarial agents sit cleanly around an outer arc
   const core = agents.filter((a) => !a.is_adversarial);
   const adv = agents.filter((a) => a.is_adversarial);
   const pos = new Map();
@@ -199,7 +238,6 @@ function renderTopology() {
     );
   });
 
-  // Spread adversarial nodes evenly around upper-left / left / bottom-left / right / upper-right outer slots
   const advSlots = [
     { x: 96, y: 120 },
     { x: 92, y: 268 },
@@ -223,9 +261,10 @@ function renderTopology() {
 
   let html = `
     <defs>
-      <marker id="arrow-ok" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#10b981"/></marker>
-      <marker id="arrow-warn" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#f59e0b"/></marker>
-      <marker id="arrow-bad" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#ef4444"/></marker>
+      <marker id="arrow-ok" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#156243"/></marker>
+      <marker id="arrow-warn" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#9a5700"/></marker>
+      <marker id="arrow-bad" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#b42318"/></marker>
+      <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#1d4ed8"/></marker>
     </defs>
   `;
 
@@ -242,18 +281,18 @@ function renderTopology() {
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % pts.length];
-      html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(239,68,68,0.28)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+      html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(180,35,24,0.34)" stroke-width="1.4" stroke-dasharray="4 4"/>`;
     }
     const avgX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
     const avgY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-    html += `<text x="${avgX}" y="${avgY - 12}" text-anchor="middle" fill="#fca5a5" font-size="9" font-family="ui-monospace,monospace" opacity="0.85">cluster: ${esc(owner)}</text>`;
+    html += `<text x="${avgX}" y="${avgY - 12}" text-anchor="middle" fill="#b42318" font-size="9" font-family="ui-monospace,monospace" font-weight="600">cluster: ${esc(owner)}</text>`;
   }
 
-  // Faint radial links to Hub
+  // Subtle architectural lines to Hub
   for (const a of agents) {
     const p = pos.get(a.agent_id);
     if (!p) continue;
-    html += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="rgba(148,163,184,0.12)" stroke-width="1.1"/>`;
+    html += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="#d8d4c8" stroke-width="1.1"/>`;
   }
 
   // Recent event animated edges
@@ -261,21 +300,26 @@ function renderTopology() {
   for (const e of edges) {
     const p1 = pos.get(e.from) || { x: cx, y: cy };
     const p2 = pos.get(e.to) || { x: cx, y: cy };
-    const marker = e.color === "#10b981" ? "url(#arrow-ok)" : e.color === "#f59e0b" ? "url(#arrow-warn)" : "url(#arrow-bad)";
-    html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${e.color}" stroke-width="2" class="arc-anim" opacity="0.82" marker-end="${marker}"/>`;
+    const marker =
+      e.color === "#156243" ? "url(#arrow-ok)"
+        : e.color === "#9a5700" ? "url(#arrow-warn)"
+          : e.color === "#b42318" ? "url(#arrow-bad)"
+            : "url(#arrow-blue)";
+    html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${e.color}" stroke-width="1.8" class="arc-anim" opacity="0.88" marker-end="${marker}"/>`;
   }
 
-  // Hub node
-  const hubColor = state.snapshot.emergency_stop ? "#ef4444" : "#38bdf8";
+  // Central Hub (editorial crisp double-ring seal)
+  const hubColor = state.snapshot.emergency_stop ? "#b42318" : "#141413";
   html += `
     <g>
-      <circle cx="${cx}" cy="${cy}" r="31" fill="#101a2f" stroke="${hubColor}" stroke-width="2.5"/>
-      <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#e6edf7" font-size="11" font-weight="700">TRUST</text>
-      <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="${hubColor}" font-size="10" font-weight="600">${state.snapshot.emergency_stop ? "STOPPED" : "HUB"}</text>
+      <circle cx="${cx}" cy="${cy}" r="33" fill="#fdfcf9" stroke="${hubColor}" stroke-width="1.8"/>
+      <circle cx="${cx}" cy="${cy}" r="28" fill="none" stroke="${hubColor}" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.5"/>
+      <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="${hubColor}" font-size="10.5" font-weight="700" font-family="ui-monospace,monospace" letter-spacing="0.06em">TRUST</text>
+      <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="${state.snapshot.emergency_stop ? "#b42318" : "#6e6c63"}" font-size="9" font-weight="600" font-family="ui-monospace,monospace">${state.snapshot.emergency_stop ? "STOPPED" : "HUB"}</text>
     </g>
   `;
 
-  // Agent nodes with trust rings
+  // Agent nodes on drafting paper
   const r = 24;
   const circ = 2 * Math.PI * r;
   for (const a of agents) {
@@ -284,16 +328,16 @@ function renderTopology() {
     const tColor = tierColor(a.tier);
     const dash = Math.max(0, (a.trust_score / 100) * circ);
     const isSel = a.agent_id === state.selectedAgentId;
-    const statusRing = a.status === "KILLED" || a.status === "QUARANTINED" ? "#ef4444" : isSel ? "#38bdf8" : "rgba(148,163,184,0.28)";
+    const outerStroke = a.status === "KILLED" || a.status === "QUARANTINED" ? "#b42318" : isSel ? "#141413" : "#cfc9ba";
     html += `
       <g class="node-g" data-agent-id="${esc(a.agent_id)}" style="cursor:pointer">
-        <circle cx="${p.x}" cy="${p.y}" r="${r + 6}" fill="transparent" stroke="${statusRing}" stroke-width="${isSel ? 2.5 : 1}" stroke-dasharray="${a.is_adversarial ? "3 3" : "none"}"/>
-        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#121b2e" stroke="rgba(148,163,184,0.18)" stroke-width="4"/>
-        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${tColor}" stroke-width="4" stroke-linecap="round"
+        <circle cx="${p.x}" cy="${p.y}" r="${r + 6}" fill="transparent" stroke="${outerStroke}" stroke-width="${isSel ? 2 : 0.9}" stroke-dasharray="${a.is_adversarial ? "3 3" : "none"}"/>
+        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#fdfcf9" stroke="#e4e0d5" stroke-width="3.5"/>
+        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${tColor}" stroke-width="3.5" stroke-linecap="butt"
           stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${p.x} ${p.y})"/>
-        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#e6edf7" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">${a.trust_score.toFixed(0)}</text>
-        <text x="${p.x}" y="${p.y + r + 16}" text-anchor="middle" fill="#e6edf7" font-size="11" font-weight="700">${esc(a.name)}</text>
-        <text x="${p.x}" y="${p.y + r + 28}" text-anchor="middle" fill="${tColor}" font-size="9" font-weight="600">${esc(TIER_SHORT[a.tier] || a.tier)}${a.status !== "ACTIVE" ? " · " + a.status : ""}</text>
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#141413" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">${a.trust_score.toFixed(0)}</text>
+        <text x="${p.x}" y="${p.y + r + 16}" text-anchor="middle" fill="#141413" font-size="11.5" font-weight="700" font-family="Georgia,serif">${esc(a.name)}</text>
+        <text x="${p.x}" y="${p.y + r + 28}" text-anchor="middle" fill="${tColor}" font-size="9" font-weight="600" font-family="ui-monospace,monospace">${esc(TIER_SHORT[a.tier] || a.tier)}${a.status !== "ACTIVE" ? " · " + a.status : ""}</text>
       </g>
     `;
   }
@@ -317,7 +361,7 @@ function renderAgents() {
       const permsHtml = (a.declared_permissions || [])
         .map((p) => {
           const active = effectiveSet.has(p);
-          return `<span class="perm-chip ${active ? "" : "revoked"}" title="${active ? "Active permission" : "Revoked by trust tier / kill switch"}">${esc(p)}</span>`;
+          return `<span class="perm-chip ${active ? "" : "revoked"}" title="${active ? "Active permission" : "Revoked by trust tier or kill switch"}">${esc(p)}</span>`;
         })
         .join("");
 
@@ -329,25 +373,26 @@ function renderAgents() {
       const canKill = a.status !== "KILLED";
 
       return `
-        <div class="agent-card ${a.is_adversarial ? "adversarial" : "honest"} ${isSelected ? "selected" : ""}">
+        <div class="agent-row ${a.is_adversarial ? "adversarial" : "honest"} ${isSelected ? "selected" : ""}">
           <div class="agent-top">
             <div>
-              <div class="agent-name">${esc(a.name)} <span class="badge ${statusBadgeClass(a.status)}">${esc(a.status)}</span></div>
-              <div class="agent-meta">${esc(a.role)} &middot; owner: ${esc(a.owner_id)}</div>
+              <span class="agent-name">${esc(a.name)}</span>
+              <span class="stamp ${stampClass(a.status)}" style="margin-left:6px">${esc(a.status)}</span>
+              <div class="agent-meta">${esc(a.role)} &middot; ${esc(a.owner_id)}</div>
             </div>
-            <span class="badge" style="color:${tColor};border-color:${tColor}66;background:${tColor}1a">${esc(TIER_SHORT[a.tier] || a.tier)}</span>
+            <span class="mono" style="font-size:10.5px;color:${tColor};font-weight:700">${esc(TIER_SHORT[a.tier] || a.tier)}</span>
           </div>
-          <div class="trust-bar-wrap">
+          <div class="agent-score-line">
             <div class="trust-bar"><div class="trust-fill" style="width:${Math.min(100, Math.max(0, a.trust_score))}%;background:${tColor}"></div></div>
             <span class="trust-num" style="color:${tColor}">${a.trust_score.toFixed(1)}</span>
           </div>
           <div class="perm-row">${permsHtml}</div>
-          ${a.quarantine_reason ? `<div class="agent-meta" style="color:#fcd34d">${esc(a.quarantine_reason)}</div>` : ""}
+          ${a.quarantine_reason ? `<div class="agent-reason">${esc(a.quarantine_reason)}</div>` : ""}
           <div class="agent-controls">
-            ${canPause ? `<button class="btn btn-xs" onclick="agentAction('${esc(a.agent_id)}','pause')">Pause</button>` : ""}
-            ${canResume ? `<button class="btn btn-xs" onclick="agentAction('${esc(a.agent_id)}','resume')">Resume</button>` : ""}
-            ${canClear ? `<button class="btn btn-xs" style="border-color:#10b981;color:#6ee7b7" onclick="agentAction('${esc(a.agent_id)}','clear-quarantine')">Clear Quarantine</button>` : ""}
-            ${canKill ? `<button class="btn btn-xs btn-attack" onclick="agentAction('${esc(a.agent_id)}','kill')">Kill Switch</button>` : ""}
+            ${canPause ? `<button class="ctrl-inline" onclick="agentAction('${esc(a.agent_id)}','pause')">Pause</button>` : ""}
+            ${canResume ? `<button class="ctrl-inline ok" onclick="agentAction('${esc(a.agent_id)}','resume')">Resume</button>` : ""}
+            ${canClear ? `<button class="ctrl-inline ok" onclick="agentAction('${esc(a.agent_id)}','clear-quarantine')">Clear Quarantine</button>` : ""}
+            ${canKill ? `<button class="ctrl-inline danger" onclick="agentAction('${esc(a.agent_id)}','kill')">Kill Switch</button>` : ""}
           </div>
         </div>
       `;
@@ -379,7 +424,7 @@ function renderTeamwork() {
   const wrap = document.getElementById("tab-teamwork");
   const runs = state.snapshot.runs || [];
   if (!runs.length) {
-    wrap.innerHTML = `<div class="empty-state">Click <strong>Run 3-Agent Task</strong> above to watch Nova, Forge, and Aegis discover each other, sign handoffs with Ed25519, and produce a verified quiz pack.</div>`;
+    wrap.innerHTML = `<div class="empty-state">Click <strong>Run 3-Agent Task</strong> above to watch Nova, Forge, and Aegis discover each other, sign handoffs with Ed25519, and produce a citation-verified quiz pack.</div>`;
     return;
   }
   const latest = runs[0].result;
@@ -387,20 +432,20 @@ function renderTeamwork() {
     .map((s) => {
       const passed = s.verdict?.passed !== false;
       const candList = (s.discovery?.candidates || [])
-        .map((c) => `${c.name}: ${c.eligible ? `score ${c.score.toFixed(3)}` : `rejected (${c.rejection_reason})`}`)
+        .map((c) => `${esc(c.name)}: ${c.eligible ? `score ${c.score.toFixed(3)}` : `rejected — ${esc(c.rejection_reason)}`}`)
         .join("<br/>");
       return `
-        <div class="step-card ${passed ? "" : "fail"}">
-          <h3>
-            <span>${esc(s.stage.replaceAll("_", " ").toUpperCase())} &rarr; ${esc(s.agent_name)}</span>
-            <span class="badge ${passed ? "badge-ok" : "badge-bad"}">${passed ? "PASS" : "CAUGHT"}</span>
-          </h3>
-          <div class="agent-meta">Envelope SHA-256: ${esc((s.envelope_sha256 || "").slice(0, 14))}…</div>
-          <p style="margin:6px 0;font-size:12px">${esc(s.verdict?.summary || "")}</p>
-          <div class="agent-meta">Trust: ${s.trust_update.score_before.toFixed(1)} &rarr; <strong>${s.trust_update.score_after.toFixed(1)}</strong> (${s.trust_update.delta >= 0 ? "+" : ""}${s.trust_update.delta})</div>
-          <details style="margin-top:6px;font-size:11px;color:#93a4bd">
-            <summary style="cursor:pointer">Discovery rationale</summary>
-            <div style="margin-top:4px">${candList}</div>
+        <div class="step-item ${passed ? "" : "fail"}">
+          <div class="step-head">
+            <strong>${esc(s.stage.replaceAll("_", " "))} &rarr; ${esc(s.agent_name)}</strong>
+            <span class="stamp ${passed ? "stamp-ok" : "stamp-bad"}">${passed ? "PASS" : "CAUGHT"}</span>
+          </div>
+          <div class="agent-meta">sha256: ${esc((s.envelope_sha256 || "").slice(0, 14))}…</div>
+          <p style="margin:5px 0;font-size:12px;color:#3d3c37">${esc(s.verdict?.summary || "")}</p>
+          <div class="agent-meta">Trust ${s.trust_update.score_before.toFixed(1)} &rarr; <strong>${s.trust_update.score_after.toFixed(1)}</strong> (${s.trust_update.delta >= 0 ? "+" : ""}${s.trust_update.delta})</div>
+          <details style="margin-top:6px;font-size:11px;color:#6e6c63">
+            <summary style="cursor:pointer;font-family:ui-monospace,monospace">Discovery rationale</summary>
+            <div style="margin-top:4px;font-family:ui-monospace,monospace">${candList}</div>
           </details>
         </div>
       `;
@@ -410,17 +455,16 @@ function renderTeamwork() {
   const quiz = latest.final_quiz;
   const quizHtml = quiz
     ? `
-      <h3 style="margin:8px 0 10px;font-size:13.5px">${esc(quiz.title)}</h3>
       <div class="quiz-grid">
         ${quiz.questions
           .map(
             (q) => `
-          <div class="quiz-card">
+          <div class="quiz-item">
             <p class="quiz-q">${esc(q.id)}. ${esc(q.prompt)}</p>
             <ul class="quiz-opts">
               ${q.options.map((o, idx) => `<li class="${idx === q.answer_index ? "correct" : ""}">${esc(o)}</li>`).join("")}
             </ul>
-            <div class="quiz-cite"><strong>${esc(q.citation_id)}:</strong> &ldquo;${esc(q.cited_quote)}&rdquo;</div>
+            <div class="quiz-cite"><strong>${esc(q.citation_id)}</strong> &ldquo;${esc(q.cited_quote)}&rdquo;</div>
           </div>`
           )
           .join("")}
@@ -430,16 +474,16 @@ function renderTeamwork() {
   wrap.innerHTML = `
     <div class="run-header">
       <div>
-        <strong>${esc(latest.topic_title)}</strong>
-        <span class="badge ${latest.self_healed ? "badge-warn" : "badge-ok"}" style="margin-left:8px">
+        <span class="run-title">${esc(latest.topic_title)}</span>
+        <span class="stamp ${latest.self_healed ? "stamp-warn" : "stamp-ok"}" style="margin-left:10px">
           ${latest.self_healed ? "SELF-HEALED" : latest.status}
         </span>
       </div>
       <div class="agent-meta">
-        Team: ${esc(latest.team.researcher)} &rarr; ${esc(latest.team.author)} &rarr; ${esc(latest.team.verifier)} &middot; ${latest.duration_ms} ms
+        ${esc(latest.team.researcher)} &rarr; ${esc(latest.team.author)} &rarr; ${esc(latest.team.verifier)} &middot; ${latest.duration_ms} ms &middot; ${esc(latest.ai_mode || "deterministic")}
       </div>
     </div>
-    <div class="step-grid">${stepsHtml}</div>
+    <div class="step-strip">${stepsHtml}</div>
     ${quizHtml}
   `;
 }
@@ -448,42 +492,42 @@ function renderAttacks() {
   const wrap = document.getElementById("tab-attacks");
   const reports = state.snapshot.attack_reports || [];
   if (!reports.length) {
-    wrap.innerHTML = `<div class="empty-state">Run <strong>1. Impersonation</strong>, <strong>2. Fake Reviews</strong>, or <strong>3. Bad Work</strong> to inspect live attack responses, trust impacts, and honest limitations.</div>`;
+    wrap.innerHTML = `<div class="empty-state">Trigger <strong>Impersonation</strong>, <strong>Fake Reviews</strong>, or <strong>Bad Work</strong> to inspect live attack vectors, defenses triggered, trust changes, and honest residual limitations.</div>`;
     return;
   }
 
   wrap.innerHTML = reports
     .map((r) => {
-      const attemptsHtml = (r.attempts || [])
+      const rowsHtml = (r.attempts || [])
         .map(
           (a) => `
-        <div class="attempt-row">
-          <div class="attempt-top">
-            <strong>${esc(a.vector)}</strong>
-            <span>
-              <span class="badge badge-neutral">${esc(a.defense_triggered)}</span>
-              <span class="badge ${decisionBadgeClass(a.outcome)}">${esc(a.outcome)}</span>
-            </span>
-          </div>
-          <div style="font-size:12px;color:#cbd5e1">${esc(a.description)}</div>
-          <div class="agent-meta">${esc(a.detail)}</div>
-        </div>`
+        <tr>
+          <td class="mono" style="white-space:nowrap"><strong>${esc(a.vector)}</strong></td>
+          <td>${esc(a.description)}<div class="agent-meta" style="margin-top:2px">${esc(a.detail)}</div></td>
+          <td class="mono">${esc(a.defense_triggered)}</td>
+          <td><span class="stamp ${stampClass(a.outcome)}">${esc(a.outcome)}</span></td>
+        </tr>`
         )
         .join("");
 
       return `
-        <div class="attack-card">
+        <article class="attack-dossier">
           <div class="attack-head">
             <div>
-              <strong style="font-size:14px">${esc(r.title)}</strong>
-              <div class="agent-meta">Actor: ${esc(r.actor)} &rarr; Target: ${esc(r.target)}</div>
+              <span class="attack-title">${esc(r.title)}</span>
+              <span class="agent-meta" style="margin-left:10px">${esc(r.actor)} &rarr; ${esc(r.target)}</span>
             </div>
-            <span class="badge ${decisionBadgeClass(r.overall_outcome)}" style="font-size:12px">${esc(r.overall_outcome)}</span>
+            <span class="stamp ${stampClass(r.overall_outcome)}">${esc(r.overall_outcome)}</span>
           </div>
-          <div style="font-size:12.5px;margin-bottom:6px">${esc(r.network_response)}</div>
-          <div class="attack-attempts">${attemptsHtml}</div>
-          <div class="limitation-box"><strong>Honest Limitation:</strong> ${esc(r.honest_limitations)}</div>
-        </div>
+          <p class="attack-summary">${esc(r.network_response)}</p>
+          <table class="attempt-table">
+            <thead>
+              <tr><th>Vector</th><th>What Was Tried &amp; Result</th><th>Defense</th><th>Verdict</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="limitation-note"><strong>Honest Limitation:</strong> ${esc(r.honest_limitations)}</div>
+        </article>
       `;
     })
     .join("");
@@ -511,12 +555,12 @@ function renderLedger() {
       return `
         <tr>
           <td class="mono">#${e.seq}</td>
-          <td><span class="badge ${decisionBadgeClass(e.decision)}">${esc(e.decision)}</span></td>
+          <td><span class="stamp ${stampClass(e.decision)}">${esc(e.decision)}</span></td>
           <td class="mono">${esc(shortId(e.actor_id))}</td>
           <td class="mono">${esc(e.action)}</td>
           <td>${esc(e.reason)}</td>
           <td>${trustCol}</td>
-          <td class="mono" title="entry_hash">${esc(e.entry_hash.slice(0, 10))}…</td>
+          <td class="mono" style="color:#6e6c63" title="entry_hash">${esc(e.entry_hash.slice(0, 10))}…</td>
         </tr>
       `;
     })
@@ -543,19 +587,17 @@ function renderChart() {
   const yAt = (score) => padT + ((100 - Math.max(0, Math.min(100, score))) / 100) * (H - padT - padB);
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:280px;display:block">`;
-  // Tier threshold bands (left-aligned inside plot so right column belongs purely to agent labels)
   for (const [val, label, col] of [
-    [75, "T3 Trusted (75)", "#10b981"],
-    [50, "T2 Standard (50)", "#38bdf8"],
-    [25, "T1 Probation (25)", "#f59e0b"],
+    [75, "T3 Trusted (75)", "#156243"],
+    [50, "T2 Standard (50)", "#1d4ed8"],
+    [25, "T1 Probation (25)", "#9a5700"],
   ]) {
     const y = yAt(val);
-    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${col}" stroke-opacity="0.28" stroke-dasharray="4 4"/>`;
-    svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#93a4bd" font-size="10" font-family="ui-monospace,monospace">${val}</text>`;
-    svg += `<text x="${padL + 6}" y="${y - 4}" text-anchor="start" fill="${col}" font-size="9.2" opacity="0.58">${label}</text>`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${col}" stroke-opacity="0.26" stroke-dasharray="4 4"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6e6c63" font-size="10" font-family="ui-monospace,monospace">${val}</text>`;
+    svg += `<text x="${padL + 6}" y="${y - 4}" text-anchor="start" fill="${col}" font-size="9.2" font-family="ui-monospace,monospace" opacity="0.72">${label}</text>`;
   }
 
-  // Draw series lines and collect end-label anchors for collision-free vertical spacing
   const labels = [];
   let ci = 0;
   for (const [name, series] of byAgent.entries()) {
@@ -564,15 +606,14 @@ function renderChart() {
     const d = series
       .map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.trust_score).toFixed(1)}`)
       .join(" ");
-    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.3" stroke-linejoin="round"/>`;
+    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.1" stroke-linejoin="round"/>`;
     const last = series[series.length - 1];
     const lx = xAt(series.length - 1);
     const ly = yAt(last.trust_score);
-    svg += `<circle cx="${lx}" cy="${ly}" r="3.8" fill="${col}"/>`;
+    svg += `<circle cx="${lx}" cy="${ly}" r="3.4" fill="${col}"/>`;
     labels.push({ name, score: last.trust_score, lx, ly, labelY: ly, col });
   }
 
-  // Resolve overlapping right-side labels with a clean minimum vertical gap
   labels.sort((a, b) => a.labelY - b.labelY);
   const minGap = 15;
   for (let i = 1; i < labels.length; i++) {
@@ -603,17 +644,15 @@ function connectWebSocket() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${location.host}/ws/events`);
   ws.onopen = () => {
-    pill.className = "pill pill-live";
-    pill.innerHTML = `<span class="dot"></span>Live Stream`;
+    pill.className = "status-tag live";
+    pill.innerHTML = `<span class="dot"></span>Live`;
   };
   ws.onclose = () => {
-    pill.className = "pill pill-muted";
+    pill.className = "status-tag";
     pill.innerHTML = `<span class="dot"></span>Offline`;
     setTimeout(connectWebSocket, 3000);
   };
-  ws.onmessage = () => {
-    // Full state refreshes come directly from REST responses; WS keeps connection indicator live
-  };
+  ws.onmessage = () => {};
 }
 
 async function init() {
@@ -634,7 +673,7 @@ async function init() {
       state.lastEdges = [];
       applySnapshot(res.state);
       activateTab("teamwork");
-      showBanner(`3-agent run completed: ${res.run.team.researcher} -> ${res.run.team.author} -> ${res.run.team.verifier} (${res.run.duration_ms} ms).`, "ok");
+      showBanner(`Run completed: ${res.run.team.researcher} -> ${res.run.team.author} -> ${res.run.team.verifier} (${res.run.duration_ms} ms).`, "ok");
     } catch (err) {
       showBanner(err.message, "bad");
     } finally {
@@ -657,8 +696,8 @@ async function init() {
         const first = res.reports[0];
         showBanner(
           res.reports.length > 1
-            ? "All 3 mandatory attacks executed! Review detailed verdicts and honest limitations below."
-            : `${first.title} -> ${first.overall_outcome}`,
+            ? "All 3 mandatory attacks executed. Review verdicts and honest residual limitations below."
+            : `${first.title} — ${first.overall_outcome}`,
           first.overall_outcome === "MITIGATED" ? "warn" : "ok"
         );
       } catch (err) {
