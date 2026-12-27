@@ -39,7 +39,7 @@ AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQ
 ## 3. What We Left Out and Why
 
 - **No blockchain / distributed consensus:** Unnecessary complexity for proving trust mechanics in 24h; a local SQLite + SHA-256 hash chain gives verifiable tamper-evidence with 0 infra.
-- **No mandatory LLM API calls:** Keeps judging reproducible, fast, offline, and free of leaked API keys. The `AgentRuntime` interface can swap in a live LLM without changing trust or discovery.
+- **No mandatory LLM API calls (optional adapter included):** Zero-key deterministic execution keeps judging fast, reproducible, and free of leaked API keys. Setting `GEMINI_API_KEY` or `OPENAI_API_KEY` activates `agenttrust/llm.py` so **Forge** drafts MCQs strictly from raw passages (no `seed_options`) and **Aegis** adds an independent LLM-as-judge semantic check.
 - **No external KYC or staking:** Real-world identity verification is out of scope for test-only synthetic accounts; documented honestly as the root cause of the `+0.50` Sybil residual leak.
 - **No React/Vite build step:** Zero-build HTML/CSS/vanilla JS keeps the codebase small, fast to run (`1 command`), and easy to edit live during the 15-minute final-round call.
 

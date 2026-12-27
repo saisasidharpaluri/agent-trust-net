@@ -182,7 +182,7 @@ def build_pdf() -> None:
     left_rows = [
         [Paragraph("<b>No blockchain / consensus</b>", cell_b), Paragraph("SQLite + SHA-256 hash chain delivers verifiable tamper-evidence locally with zero infra overhead.", cell_s),
          Paragraph("<b>No external KYC / staking</b>", cell_b), Paragraph("Synthetic test accounts only; documented transparently as the root cause of the +0.50 Sybil residual leak.", cell_s)],
-        [Paragraph("<b>No mandatory LLM keys</b>", cell_b), Paragraph("Deterministic offline execution keeps judging fast, reproducible, and free of leaked API keys.", cell_s),
+        [Paragraph("<b>No mandatory LLM keys</b>", cell_b), Paragraph("Zero-key deterministic default keeps judging reproducible. Optional <font face='Courier'>llm.py</font> enables Gemini/OpenAI for live authoring &amp; semantic judging.", cell_s),
          Paragraph("<b>No React / Vite build step</b>", cell_b), Paragraph("Zero-build HTML/CSS/JS runs in 1 command and keeps the codebase compact for the 15-min live round.", cell_s)],
     ]
     t_left = Table(left_rows, colWidths=[1.48 * inch, 2.29 * inch, 1.48 * inch, 2.29 * inch])
@@ -205,7 +205,7 @@ def build_pdf() -> None:
     # Section 4: AI Log
     story.append(Paragraph("4. AI Log (What We Used AI For, Mistakes Caught &amp; Changes Made)", h2_s))
     ai_rows = [
-        [Paragraph("<b>Used AI For</b>", cell_b), Paragraph("Modular architecture planning, Pydantic/Ed25519/FastAPI/UI scaffolding, synthetic Grade 8 corpus generation, pytest suite (18 tests), Rich CLI, judge HTTP attack script, and documentation.", cell_s)],
+        [Paragraph("<b>Used AI For</b>", cell_b), Paragraph("Modular architecture planning, Pydantic/Ed25519/FastAPI/UI scaffolding, optional Gemini/OpenAI adapter (<font face='Courier'>llm.py</font>), synthetic corpus, pytest suite (24 tests), Rich CLI, judge HTTP script, and docs.", cell_s)],
         [Paragraph("<b>Mistakes Caught</b>", cell_b), Paragraph("<b>(a) DB restart wipe:</b> initial hub always called <font face='Courier'>seed_core_network()</font> on boot; fixed to restore existing SQLite state using a separate gitignored keyring (regression test added). "
                                                           "<b>(b) Nonce-burning order:</b> enforced Ed25519 verification strictly before <font face='Courier'>claim_nonce()</font>. "
                                                           "<b>(c) Float hash drift:</b> rounded scores to 4 decimals before SHA-256 hashing. "
@@ -238,7 +238,7 @@ def build_pdf() -> None:
             "<font face='Courier'>python -m agenttrust serve --port 8000</font> &nbsp;|&nbsp; "
             "<font face='Courier'>python -m agenttrust attack all</font> &nbsp;|&nbsp; "
             "<font face='Courier'>python scripts/try_attack_http.py</font> &nbsp;|&nbsp; "
-            "<font face='Courier'>python -m pytest -v</font> (18/18 passed)",
+            "<font face='Courier'>python -m pytest -v</font> (24/24 passed)",
             ParagraphStyle("foot", parent=small_s, alignment=1, textColor=slate),
         )
     )

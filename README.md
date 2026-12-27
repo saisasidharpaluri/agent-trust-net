@@ -46,9 +46,27 @@ python -m agenttrust attack all
 # Verify SHA-256 hash-chain integrity of an existing database ledger
 python -m agenttrust verify-ledger --db agenttrust.db
 
-# Run the automated test suite (18 tests)
+# Run the automated test suite (24 tests)
 python -m pytest -v
 ```
+
+### Optional Live LLM Mode (No Keys Required by Default)
+By default, AgentTrust runs in **zero-key deterministic mode** so every demo and attack reproduces exact numbers offline. To switch **Forge** (authoring fresh MCQs strictly from raw passages) and **Aegis** (adding an independent LLM-as-judge semantic check) to a live model, copy `.env.example` to `.env` locally (never commit keys!) or export one env var:
+
+```bash
+# Option A: Google Gemini
+set GEMINI_API_KEY=your_key_here
+python -m agenttrust serve --port 8000 --llm-mode gemini
+
+# Option B: OpenAI
+set OPENAI_API_KEY=your_key_here
+python -m agenttrust serve --port 8000 --llm-mode openai
+
+# Force deterministic mode even if a key exists in your shell
+python -m agenttrust demo --topic photosynthesis --llm-mode off
+```
+
+Optional SDKs: `pip install google-genai openai` (or `pip install -e ".[llm]"`). If a live LLM call fails transiently, AgentTrust logs an `ESCALATE` `llm.fallback` event and continues cleanly in deterministic mode.
 
 ### Break It Yourself (Custom Live HTTP Attack Probe)
 With `python -m agenttrust serve --port 8000` running, run in a second terminal to send your own forged signature, tampered payload, nonce replay, and unsolicited fake review straight to the live REST API:
@@ -119,6 +137,7 @@ agenttrust/
   trust.py           # Anti-Sybil reputation engine (5 defenses) & Hub-signed receipts
   discovery.py       # Autonomous multi-factor partner selector
   verifier.py        # Dual-layer schema, citation, grounding & anti-junk verifier
+  llm.py             # Optional Gemini/OpenAI dual-mode adapter (zero-key default)
   hub.py             # Core AgentTrustHub service enforcing identity & human controls
   orchestrator.py    # 3-agent pipeline with autonomous self-healing re-dispatch
   api.py             # FastAPI REST/WebSocket server + static UI host
