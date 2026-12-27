@@ -135,7 +135,6 @@ def _cmd_verify_ledger(args: argparse.Namespace) -> None:
 
 def _open_readonly_hub(db_path: str) -> AgentTrustHub:
     """Open an existing DB without wiping/reseeding its ledger."""
-    from agenttrust.config import DEFAULT_CONFIG
     from agenttrust.ledger import AuditLedger
     from agenttrust.store import SQLiteStore
 
@@ -150,7 +149,6 @@ def _open_readonly_hub(db_path: str) -> AgentTrustHub:
         def close(self) -> None:
             self.store.close()
 
-    _ = DEFAULT_CONFIG
     return _Minimal()  # type: ignore[return-value]
 
 
