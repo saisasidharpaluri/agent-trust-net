@@ -13,6 +13,7 @@ venv/
 *.db
 *.db-shm
 *.db-wal
+*.keys.json
 *.sqlite
 *.sqlite3
 .env

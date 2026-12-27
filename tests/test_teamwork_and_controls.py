@@ -71,3 +71,25 @@ def test_fastapi_endpoints_end_to_end(hub: AgentTrustHub) -> None:
     verify_res = client.get("/api/ledger/verify")
     assert verify_res.status_code == 200
     assert verify_res.json()["valid"] is True
+
+
+def test_file_backed_hub_persists_state_and_keys_across_restart(tmp_path) -> None:
+    db_file = str(tmp_path / "persist.db")
+    hub1 = AgentTrustHub(db_path=db_file)
+    run_collaborative_task(hub1, topic_key="photosynthesis")
+    nova_score_before = hub1.store.get_agent_by_name("Nova").trust_score  # type: ignore[union-attr]
+    events_before = hub1.verify_ledger().total_events
+    hub1.close()
+
+    # Re-open a brand-new hub instance on the same DB file
+    hub2 = AgentTrustHub(db_path=db_file)
+    try:
+        assert hub2.store.get_agent_by_name("Nova").trust_score == nova_score_before  # type: ignore[union-attr]
+        assert hub2.verify_ledger().total_events == events_before
+        assert hub2.verify_ledger().valid is True
+        # Signing with restored Nova private key must still match stored public key!
+        res = run_collaborative_task(hub2, topic_key="newtons_laws")
+        assert res["status"] == "COMPLETED"
+        assert hub2.verify_ledger().valid is True
+    finally:
+        hub2.close()

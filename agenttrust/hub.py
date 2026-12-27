@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -41,8 +42,12 @@ class AgentTrustHub:
 
     def __init__(self, config: AppConfig = DEFAULT_CONFIG, *, db_path: str | None = None) -> None:
         self.config = config
-        self.store = SQLiteStore(db_path if db_path is not None else config.db_path)
+        resolved_db = db_path if db_path is not None else config.db_path
+        self.store = SQLiteStore(resolved_db)
         self.ledger = AuditLedger(self.store)
+        self._keyring_path: Path | None = (
+            None if resolved_db == ":memory:" else Path(f"{resolved_db}.keys.json")
+        )
         self._hub_priv_b64, self.hub_pub_b64 = generate_keypair()
         self.trust = TrustEngine(
             self.store,
@@ -65,7 +70,100 @@ class AgentTrustHub:
         self.forge: AuthorAgent | None = None
         self.aegis: VerifierAgent | None = None
 
-        self.seed_core_network()
+        # Preserve existing database state across restarts if matching local keyring exists.
+        if not self._try_restore_existing_network():
+            self.seed_core_network()
+
+    def _rebuild_trust_engine(self) -> None:
+        self.trust = TrustEngine(
+            self.store,
+            self.ledger,
+            self.config.trust,
+            self._hub_priv_b64,
+            self.hub_pub_b64,
+        )
+
+    def _persist_local_keyring(self) -> None:
+        """Persist simulated agent private keys separately from the hub SQLite DB (gitignored)."""
+        if self._keyring_path is None:
+            return
+        agents_data: dict[str, dict[str, Any]] = {}
+        for aid, rt in self.runtimes.items():
+            agents_data[aid] = {
+                "name": rt.name,
+                "role": rt.role,
+                "owner_id": rt.owner_id,
+                "capabilities": rt.capabilities,
+                "declared_permissions": rt.declared_permissions,
+                "description": rt.description,
+                "is_adversarial": rt.is_adversarial,
+                "private_key_b64": rt._private_key_b64,
+                "public_key_b64": rt.public_key_b64,
+                "class": type(rt).__name__,
+            }
+        self._keyring_path.parent.mkdir(parents=True, exist_ok=True)
+        self._keyring_path.write_text(
+            json.dumps(
+                {
+                    "hub_private_key_b64": self._hub_priv_b64,
+                    "hub_public_key_b64": self.hub_pub_b64,
+                    "agents": agents_data,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    def _try_restore_existing_network(self) -> bool:
+        if self._keyring_path is None or not self._keyring_path.exists():
+            return False
+        existing_agents = self.store.list_agents()
+        if not existing_agents:
+            return False
+        try:
+            data = json.loads(self._keyring_path.read_text(encoding="utf-8"))
+            self._hub_priv_b64 = data["hub_private_key_b64"]
+            self.hub_pub_b64 = data["hub_public_key_b64"]
+            self._rebuild_trust_engine()
+
+            from agenttrust.agents.team import BadWorkAuthorAgent
+
+            cls_map = {
+                "ResearcherAgent": ResearcherAgent,
+                "AuthorAgent": AuthorAgent,
+                "VerifierAgent": VerifierAgent,
+                "BadWorkAuthorAgent": BadWorkAuthorAgent,
+                "AgentRuntime": AgentRuntime,
+            }
+            self.runtimes.clear()
+            stored_ids = {a.agent_id for a in existing_agents}
+            for aid, info in data.get("agents", {}).items():
+                if aid not in stored_ids:
+                    continue
+                rt_cls = cls_map.get(info.get("class", "AgentRuntime"), AgentRuntime)
+                rt = rt_cls(
+                    name=info["name"],
+                    role=info["role"],
+                    owner_id=info["owner_id"],
+                    capabilities=info["capabilities"],
+                    declared_permissions=info["declared_permissions"],
+                    description=info.get("description", ""),
+                    is_adversarial=bool(info.get("is_adversarial", False)),
+                )
+                rt._private_key_b64 = info["private_key_b64"]
+                rt.public_key_b64 = info["public_key_b64"]
+                rt.agent_id = aid
+                self.runtimes[aid] = rt
+                if rt.name == "Nova" and isinstance(rt, ResearcherAgent):
+                    self.nova = rt
+                elif rt.name == "Forge" and isinstance(rt, AuthorAgent):
+                    self.forge = rt
+                elif rt.name == "Aegis" and isinstance(rt, VerifierAgent):
+                    self.aegis = rt
+
+            return bool(self.nova and self.forge and self.aegis)
+        except Exception:
+            return False
 
     def close(self) -> None:
         self.store.close()
@@ -77,6 +175,8 @@ class AgentTrustHub:
         """Reset state and seed the 3 honest agents for a clean reproducible session."""
         self.store.clear_all()
         self.store.set_state("emergency_stop", "false")
+        self._hub_priv_b64, self.hub_pub_b64 = generate_keypair()
+        self._rebuild_trust_engine()
         self.runtimes.clear()
 
         nova, forge, aegis = build_core_team()
@@ -94,7 +194,9 @@ class AgentTrustHub:
 
     def register_runtime(self, runtime: AgentRuntime) -> AgentProfile:
         self.runtimes[runtime.agent_id] = runtime
-        return self.register_agent(runtime.registration(), agent_id=runtime.agent_id)
+        profile = self.register_agent(runtime.registration(), agent_id=runtime.agent_id)
+        self._persist_local_keyring()
+        return profile
 
     def register_agent(self, reg: AgentRegistration, *, agent_id: str | None = None) -> AgentProfile:
         from agenttrust.crypto import derive_agent_id
