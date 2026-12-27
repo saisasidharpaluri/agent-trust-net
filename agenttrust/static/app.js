@@ -164,26 +164,48 @@ function deriveRecentEdges() {
 function renderTopology() {
   const svg = document.getElementById("topology-svg");
   const agents = state.snapshot.agents || [];
-  const W = 760, H = 360, cx = 380, cy = 180;
+  const W = 800, H = 410, cx = 400, cy = 196;
 
-  // Place honest core team in a balanced upper triangle, attackers on outer lower ring
+  // Honest core team sits on a spacious inner ring; adversarial agents sit cleanly around an outer arc
   const core = agents.filter((a) => !a.is_adversarial);
   const adv = agents.filter((a) => a.is_adversarial);
   const pos = new Map();
 
   const coreCoords = [
-    { x: 185, y: 105 },
-    { x: 575, y: 105 },
-    { x: 380, y: 278 },
+    { x: 255, y: 118 },
+    { x: 545, y: 118 },
+    { x: 400, y: 312 },
   ];
   core.forEach((a, i) => {
-    pos.set(a.agent_id, coreCoords[i] || { x: cx + 190 * Math.cos((i * 2 * Math.PI) / core.length), y: cy + 120 * Math.sin((i * 2 * Math.PI) / core.length) });
+    pos.set(
+      a.agent_id,
+      coreCoords[i] || {
+        x: cx + 150 * Math.cos((i * 2 * Math.PI) / Math.max(1, core.length) - Math.PI / 2),
+        y: cy + 120 * Math.sin((i * 2 * Math.PI) / Math.max(1, core.length) - Math.PI / 2),
+      }
+    );
   });
+
+  // Spread adversarial nodes evenly around upper-left / left / bottom-left / right / upper-right outer slots
+  const advSlots = [
+    { x: 96, y: 120 },
+    { x: 92, y: 268 },
+    { x: 185, y: 356 },
+    { x: 704, y: 120 },
+    { x: 708, y: 268 },
+    { x: 615, y: 356 },
+    { x: 400, y: 58 },
+  ];
   adv.forEach((a, i) => {
-    const spread = Math.max(1, adv.length - 1);
-    const x = adv.length === 1 ? 110 : 88 + (i * (W - 176)) / spread;
-    const y = i % 2 === 0 ? 295 : 225;
-    pos.set(a.agent_id, { x, y });
+    if (i < advSlots.length) {
+      pos.set(a.agent_id, advSlots[i]);
+    } else {
+      const ang = (i * 2 * Math.PI) / adv.length;
+      pos.set(a.agent_id, {
+        x: Math.max(70, Math.min(W - 70, cx + 310 * Math.cos(ang))),
+        y: Math.max(58, Math.min(H - 60, cy + 165 * Math.sin(ang))),
+      });
+    }
   });
 
   let html = `
@@ -194,11 +216,31 @@ function renderTopology() {
     </defs>
   `;
 
+  // Highlight same-owner adversarial clusters (e.g., Viper + Sybil-1 + Sybil-2)
+  const ownerGroups = new Map();
+  for (const a of adv) {
+    if (!ownerGroups.has(a.owner_id)) ownerGroups.set(a.owner_id, []);
+    ownerGroups.get(a.owner_id).push(a);
+  }
+  for (const [owner, members] of ownerGroups.entries()) {
+    if (members.length < 2) continue;
+    const pts = members.map((m) => pos.get(m.agent_id)).filter(Boolean);
+    if (pts.length < 2) continue;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(239,68,68,0.28)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+    }
+    const avgX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+    const avgY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+    html += `<text x="${avgX}" y="${avgY - 12}" text-anchor="middle" fill="#fca5a5" font-size="9" font-family="ui-monospace,monospace" opacity="0.85">cluster: ${esc(owner)}</text>`;
+  }
+
   // Faint radial links to Hub
   for (const a of agents) {
     const p = pos.get(a.agent_id);
     if (!p) continue;
-    html += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="rgba(148,163,184,0.14)" stroke-width="1.2"/>`;
+    html += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="rgba(148,163,184,0.12)" stroke-width="1.1"/>`;
   }
 
   // Recent event animated edges
@@ -214,14 +256,14 @@ function renderTopology() {
   const hubColor = state.snapshot.emergency_stop ? "#ef4444" : "#38bdf8";
   html += `
     <g>
-      <circle cx="${cx}" cy="${cy}" r="30" fill="#101a2f" stroke="${hubColor}" stroke-width="2.5"/>
+      <circle cx="${cx}" cy="${cy}" r="31" fill="#101a2f" stroke="${hubColor}" stroke-width="2.5"/>
       <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#e6edf7" font-size="11" font-weight="700">TRUST</text>
       <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="${hubColor}" font-size="10" font-weight="600">${state.snapshot.emergency_stop ? "STOPPED" : "HUB"}</text>
     </g>
   `;
 
   // Agent nodes with trust rings
-  const r = 27;
+  const r = 24;
   const circ = 2 * Math.PI * r;
   for (const a of agents) {
     const p = pos.get(a.agent_id);
@@ -236,9 +278,9 @@ function renderTopology() {
         <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#121b2e" stroke="rgba(148,163,184,0.18)" stroke-width="4"/>
         <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${tColor}" stroke-width="4" stroke-linecap="round"
           stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${p.x} ${p.y})"/>
-        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#e6edf7" font-size="12" font-weight="700" font-family="ui-monospace,monospace">${a.trust_score.toFixed(0)}</text>
-        <text x="${p.x}" y="${p.y + r + 18}" text-anchor="middle" fill="#e6edf7" font-size="11.5" font-weight="700">${esc(a.name)}</text>
-        <text x="${p.x}" y="${p.y + r + 31}" text-anchor="middle" fill="${tColor}" font-size="9.5" font-weight="600">${esc(TIER_SHORT[a.tier] || a.tier)}${a.status !== "ACTIVE" ? " · " + a.status : ""}</text>
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#e6edf7" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">${a.trust_score.toFixed(0)}</text>
+        <text x="${p.x}" y="${p.y + r + 16}" text-anchor="middle" fill="#e6edf7" font-size="11" font-weight="700">${esc(a.name)}</text>
+        <text x="${p.x}" y="${p.y + r + 28}" text-anchor="middle" fill="${tColor}" font-size="9" font-weight="600">${esc(TIER_SHORT[a.tier] || a.tier)}${a.status !== "ACTIVE" ? " · " + a.status : ""}</text>
       </g>
     `;
   }
@@ -476,7 +518,7 @@ function renderChart() {
     return;
   }
 
-  const W = 900, H = 260, padL = 46, padR = 130, padT = 20, padB = 30;
+  const W = 940, H = 280, padL = 46, padR = 195, padT = 20, padB = 30;
   const byAgent = new Map();
   for (const p of pts) {
     if (!byAgent.has(p.agent_name)) byAgent.set(p.agent_name, []);
@@ -484,11 +526,11 @@ function renderChart() {
   }
 
   const maxLen = Math.max(...Array.from(byAgent.values()).map((arr) => arr.length), 2);
-  const xAt = (idx, len) => padL + ((len <= 1 ? 0 : idx / (Math.max(maxLen - 1, 1))) * (W - padL - padR));
+  const xAt = (idx) => padL + (idx / Math.max(maxLen - 1, 1)) * (W - padL - padR);
   const yAt = (score) => padT + ((100 - Math.max(0, Math.min(100, score))) / 100) * (H - padT - padB);
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:260px;display:block">`;
-  // Tier threshold bands
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:280px;display:block">`;
+  // Tier threshold bands (left-aligned inside plot so right column belongs purely to agent labels)
   for (const [val, label, col] of [
     [75, "T3 Trusted (75)", "#10b981"],
     [50, "T2 Standard (50)", "#38bdf8"],
@@ -497,21 +539,48 @@ function renderChart() {
     const y = yAt(val);
     svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${col}" stroke-opacity="0.28" stroke-dasharray="4 4"/>`;
     svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#93a4bd" font-size="10" font-family="ui-monospace,monospace">${val}</text>`;
-    svg += `<text x="${W - padR + 8}" y="${y + 4}" fill="${col}" font-size="10" opacity="0.85">${label}</text>`;
+    svg += `<text x="${padL + 6}" y="${y - 4}" text-anchor="start" fill="${col}" font-size="9.2" opacity="0.58">${label}</text>`;
   }
 
+  // Draw series lines and collect end-label anchors for collision-free vertical spacing
+  const labels = [];
   let ci = 0;
   for (const [name, series] of byAgent.entries()) {
     const col = CHART_COLORS[ci % CHART_COLORS.length];
     ci++;
-    const d = series.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i, series.length).toFixed(1)},${yAt(p.trust_score).toFixed(1)}`).join(" ");
-    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const d = series
+      .map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.trust_score).toFixed(1)}`)
+      .join(" ");
+    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.3" stroke-linejoin="round"/>`;
     const last = series[series.length - 1];
-    const lx = xAt(series.length - 1, series.length);
+    const lx = xAt(series.length - 1);
     const ly = yAt(last.trust_score);
     svg += `<circle cx="${lx}" cy="${ly}" r="3.8" fill="${col}"/>`;
-    svg += `<text x="${Math.min(lx + 6, W - 8)}" y="${ly + 3}" fill="${col}" font-size="10" font-weight="600">${esc(name)} (${last.trust_score.toFixed(0)})</text>`;
+    labels.push({ name, score: last.trust_score, lx, ly, labelY: ly, col });
   }
+
+  // Resolve overlapping right-side labels with a clean minimum vertical gap
+  labels.sort((a, b) => a.labelY - b.labelY);
+  const minGap = 15;
+  for (let i = 1; i < labels.length; i++) {
+    if (labels[i].labelY - labels[i - 1].labelY < minGap) {
+      labels[i].labelY = labels[i - 1].labelY + minGap;
+    }
+  }
+  const maxLabelY = H - padB + 8;
+  for (let i = labels.length - 1; i >= 0; i--) {
+    if (labels[i].labelY > maxLabelY) labels[i].labelY = maxLabelY;
+    if (i > 0 && labels[i].labelY - labels[i - 1].labelY < minGap) {
+      labels[i - 1].labelY = Math.max(padT - 2, labels[i].labelY - minGap);
+    }
+  }
+
+  const labelX = W - padR + 12;
+  for (const lbl of labels) {
+    svg += `<line x1="${lbl.lx.toFixed(1)}" y1="${lbl.ly.toFixed(1)}" x2="${(labelX - 4).toFixed(1)}" y2="${lbl.labelY.toFixed(1)}" stroke="${lbl.col}" stroke-opacity="0.35" stroke-width="1"/>`;
+    svg += `<text x="${labelX}" y="${(lbl.labelY + 3.5).toFixed(1)}" fill="${lbl.col}" font-size="10.2" font-weight="600" font-family="ui-monospace,monospace">${esc(lbl.name)} ${lbl.score.toFixed(1)}</text>`;
+  }
+
   svg += `</svg>`;
   wrap.innerHTML = svg;
 }
