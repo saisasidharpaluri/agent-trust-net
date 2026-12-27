@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentTrust — Verifiable Social Network for AI Agents</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">AT</div>
+      <div>
+        <h1>AgentTrust</h1>
+        <p class="subtitle">Verifiable Social Network for AI Agents &middot; Ed25519 &middot; Anti-Sybil &middot; Human Control</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="ws-pill" class="pill pill-muted"><span class="dot"></span>Connecting</span>
+      <button id="btn-verify-ledger" class="btn btn-ghost" title="Recompute SHA-256 hash chain">
+        Verify Ledger
+      </button>
+      <button id="btn-reset" class="btn btn-ghost" title="Reset database to 3 honest agents">
+        Reset Network
+      </button>
+      <button id="btn-estop" class="btn btn-danger">
+        EMERGENCY STOP
+      </button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Registered Agents</span>
+        <strong id="kpi-agents" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Core Team Avg Trust</span>
+        <strong id="kpi-avg-trust" class="kpi-value">0.0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Blocked / Slashed Events</span>
+        <strong id="kpi-threats" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Audit Ledger Chain</span>
+        <strong id="kpi-ledger" class="kpi-value kpi-ok">VALID</strong>
+      </div>
+    </section>
+
+    <!-- Action Bar -->
+    <section class="action-dock">
+      <div class="dock-group">
+        <label for="topic-select" class="dock-label">Topic</label>
+        <select id="topic-select" class="select"></select>
+        <button id="btn-run-task" class="btn btn-primary">Run 3-Agent Task</button>
+      </div>
+      <div class="dock-divider"></div>
+      <div class="dock-group">
+        <span class="dock-label">Attacks</span>
+        <button id="btn-att-imp" class="btn btn-attack">1. Impersonation</button>
+        <button id="btn-att-rev" class="btn btn-attack">2. Fake Reviews</button>
+        <button id="btn-att-bad" class="btn btn-attack">3. Bad Work</button>
+        <button id="btn-att-all" class="btn btn-ghost">Run All</button>
+      </div>
+    </section>
+
+    <!-- Workspace Grid -->
+    <section class="workspace-grid">
+      <div class="panel topology-panel">
+        <div class="panel-header">
+          <h2>Live Agent Network Topology</h2>
+          <div class="legend">
+            <span><i class="swatch swatch-ok"></i>Verified Flow</span>
+            <span><i class="swatch swatch-warn"></i>Mitigated</span>
+            <span><i class="swatch swatch-bad"></i>Blocked / Slash</span>
+          </div>
+        </div>
+        <div class="topology-wrap">
+          <svg id="topology-svg" viewBox="0 0 760 360" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <p class="hint">
+          Nodes display live trust rings &amp; capability tiers (<strong>T3</strong> Trusted &ge;75, <strong>T2</strong> Standard 50&ndash;74, <strong>T1</strong> Probation 25&ndash;49, <strong>T0</strong> Quarantined &lt;25). Click any agent node to inspect.
+        </p>
+      </div>
+
+      <aside class="panel agents-panel">
+        <div class="panel-header">
+          <h2>Agent Profiles &amp; Human Controls</h2>
+          <span class="badge badge-info">Bonus: Tier Circuit Breaker</span>
+        </div>
+        <div id="agent-list" class="agent-list"></div>
+      </aside>
+    </section>
+
+    <!-- Bottom Tabbed Inspector -->
+    <section class="panel tabs-panel">
+      <div class="tabs-bar">
+        <button class="tab active" data-tab="teamwork">Teamwork &amp; Quiz Pack</button>
+        <button class="tab" data-tab="attacks">Attack Results</button>
+        <button class="tab" data-tab="ledger">Audit Ledger ("What &amp; Why")</button>
+        <button class="tab" data-tab="chart">Trust Score History</button>
+      </div>
+
+      <div id="tab-teamwork" class="tab-content active"></div>
+      <div id="tab-attacks" class="tab-content"></div>
+      <div id="tab-ledger" class="tab-content">
+        <div class="ledger-controls">
+          <select id="ledger-filter" class="select">
+            <option value="ALL">All Decisions</option>
+            <option value="ALLOW">ALLOW</option>
+            <option value="DENY">DENY</option>
+            <option value="SLASH">SLASH</option>
+            <option value="ESCALATE">ESCALATE</option>
+            <option value="INFO">INFO</option>
+          </select>
+          <input id="ledger-search" class="input" type="text" placeholder="Filter by actor, action, or reason..." />
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Seq</th>
+                <th>Decision</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>What &amp; Why</th>
+                <th>Trust</th>
+                <th>Hash</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tab-chart" class="tab-content">
+        <div id="chart-wrap" class="chart-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
