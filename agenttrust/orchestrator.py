@@ -157,7 +157,14 @@ def run_collaborative_task(
             quiz_bundle = author.author_bad_quiz(research_bundle)
         else:
             assert isinstance(author, AuthorAgent)
-            quiz_bundle = author.author_quiz(research_bundle)
+            quiz_bundle = author.author_quiz(research_bundle, llm_backend=hub.llm_backend)
+            if quiz_bundle.get("generation_mode") == "deterministic_fallback":
+                hub.ledger.record(
+                    actor_id=author.agent_id,
+                    action="llm.fallback",
+                    decision=AuditDecision.ESCALATE,
+                    reason=f"Live LLM authoring failed; fell back cleanly to deterministic mode ({quiz_bundle.get('llm_fallback_reason', 'unknown error')}).",
+                )
 
         env_auth = author.sign(
             action="task.submit.quiz",
@@ -184,7 +191,7 @@ def run_collaborative_task(
 
         verifier = hub.runtimes[verifier_disc.selected_agent_id]
         assert isinstance(verifier, VerifierAgent)
-        verdict_dict = verifier.audit_quiz(quiz_bundle, hub.corpus_chunks)
+        verdict_dict = verifier.audit_quiz(quiz_bundle, hub.corpus_chunks, llm_backend=hub.llm_backend)
         verdict = VerificationVerdict.model_validate(verdict_dict)
 
         env_ver = verifier.sign(
@@ -318,6 +325,11 @@ def run_collaborative_task(
         },
         "self_healed": len(excluded_authors) > 0 and status == "COMPLETED",
         "excluded_authors": excluded_authors,
+        "ai_mode": (
+            final_quiz.get("generation_mode", hub.llm_status.mode)
+            if final_quiz
+            else hub.llm_status.mode
+        ),
         "steps": steps,
         "final_quiz": final_quiz,
         "final_verdict": final_verdict.model_dump() if final_verdict else None,

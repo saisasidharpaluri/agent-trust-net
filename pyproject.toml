@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+llm = ["google-genai>=1.0", "openai>=1.40"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

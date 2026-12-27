@@ -53,13 +53,19 @@ def _print_attack_report(report: AttackReport) -> None:
 
 
 def _cmd_serve(args: argparse.Namespace) -> None:
-    hub = AgentTrustHub(db_path=args.db)
+    hub = AgentTrustHub(db_path=args.db, llm_mode=args.llm_mode)
     app = create_app(hub)
+    mode_label = (
+        f"LLM ({hub.llm_status.provider}: {hub.llm_status.model})"
+        if hub.llm_status.mode == "llm"
+        else "Deterministic (zero-key default)"
+    )
     console.print(
         Panel(
             f"[bold green]AgentTrust Console running[/bold green]\n"
             f"Dashboard: [link=http://{args.host}:{args.port}]http://{args.host}:{args.port}[/link]\n"
             f"API Docs:  [link=http://{args.host}:{args.port}/docs]http://{args.host}:{args.port}/docs[/link]\n"
+            f"AI Mode:   {mode_label}\n"
             f"Database:  {args.db}",
             title="AgentTrust v0.1.0",
             border_style="cyan",
@@ -69,7 +75,7 @@ def _cmd_serve(args: argparse.Namespace) -> None:
 
 
 def _cmd_demo(args: argparse.Namespace) -> None:
-    hub = AgentTrustHub(db_path=args.db)
+    hub = AgentTrustHub(db_path=args.db, llm_mode=args.llm_mode)
     try:
         result = run_collaborative_task(hub, topic_key=args.topic)
         team = result["team"]
@@ -77,6 +83,7 @@ def _cmd_demo(args: argparse.Namespace) -> None:
             Panel(
                 f"[bold green]Run {result['run_id']} COMPLETED[/bold green]\n"
                 f"Topic: {result['topic_title']}\n"
+                f"AI Mode: [yellow]{result.get('ai_mode', 'deterministic')}[/yellow]\n"
                 f"Autonomous Team: [cyan]{team['researcher']}[/cyan] -> "
                 f"[cyan]{team['author']}[/cyan] -> [cyan]{team['verifier']}[/cyan]\n"
                 f"Self-healed: {result['self_healed']} | Duration: {result['duration_ms']} ms",
@@ -160,11 +167,13 @@ def main() -> None:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
     p_serve.add_argument("--db", default="agenttrust.db")
+    p_serve.add_argument("--llm-mode", default=None, choices=["auto", "off", "deterministic", "gemini", "openai"])
     p_serve.set_defaults(func=_cmd_serve)
 
     p_demo = sub.add_parser("demo", help="Run the 3-agent collaborative quiz pipeline in terminal")
     p_demo.add_argument("--topic", default="photosynthesis", choices=["photosynthesis", "newtons_laws", "water_cycle", "circuits"])
     p_demo.add_argument("--db", default=":memory:")
+    p_demo.add_argument("--llm-mode", default=None, choices=["auto", "off", "deterministic", "gemini", "openai"])
     p_demo.set_defaults(func=_cmd_demo)
 
     p_att = sub.add_parser("attack", help="Run one or all mandatory attack simulations")

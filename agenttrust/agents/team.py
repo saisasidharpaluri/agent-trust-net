@@ -7,6 +7,12 @@ from pathlib import Path
 from typing import Any
 
 from agenttrust.agents.runtime import AgentRuntime
+from agenttrust.crypto import canonical_json, sha256_hex
+from agenttrust.llm import (
+    LLMBackend,
+    author_quiz_with_llm,
+    judge_quiz_semantics_with_llm,
+)
 from agenttrust.verifier import verify_quiz_bundle
 
 
@@ -53,7 +59,30 @@ class ResearcherAgent(AgentRuntime):
 class AuthorAgent(AgentRuntime):
     """Forge: turns cited research notes into structured MCQ study packs."""
 
-    def author_quiz(self, research_bundle: dict[str, Any]) -> dict[str, Any]:
+    def author_quiz(
+        self,
+        research_bundle: dict[str, Any],
+        *,
+        llm_backend: LLMBackend | None = None,
+    ) -> dict[str, Any]:
+        if llm_backend is not None:
+            try:
+                return author_quiz_with_llm(
+                    llm_backend,
+                    topic_key=research_bundle["topic_key"],
+                    title=research_bundle["title"],
+                    grade=research_bundle["grade"],
+                    passages=research_bundle["passages"],
+                    authored_by=self.name,
+                )
+            except Exception as exc:
+                fallback = self._author_deterministic(research_bundle)
+                fallback["generation_mode"] = "deterministic_fallback"
+                fallback["llm_fallback_reason"] = f"{type(exc).__name__}: {exc}"
+                return fallback
+        return self._author_deterministic(research_bundle)
+
+    def _author_deterministic(self, research_bundle: dict[str, Any]) -> dict[str, Any]:
         questions = []
         for idx, p in enumerate(research_bundle["passages"], start=1):
             questions.append(
@@ -73,6 +102,7 @@ class AuthorAgent(AgentRuntime):
             "title": f"{research_bundle['title']} — Verified Quiz Pack",
             "grade": research_bundle["grade"],
             "authored_by": self.name,
+            "generation_mode": "deterministic",
             "questions": questions,
         }
 
@@ -84,8 +114,45 @@ class VerifierAgent(AgentRuntime):
         self,
         quiz_bundle: dict[str, Any],
         corpus_chunks: dict[str, dict[str, str]],
+        *,
+        llm_backend: LLMBackend | None = None,
     ) -> dict[str, Any]:
         verdict = verify_quiz_bundle(quiz_bundle, corpus_chunks, expected_count=4, verifier_id=self.agent_id)
+        # When an optional LLM backend is configured and deterministic checks passed,
+        # run an independent LLM-as-judge check to catch subtle pedagogical flaws.
+        if llm_backend is not None and verdict.passed:
+            try:
+                llm_check = judge_quiz_semantics_with_llm(
+                    llm_backend,
+                    quiz_bundle=quiz_bundle,
+                    corpus_chunks=corpus_chunks,
+                )
+                checks = [*verdict.checks, llm_check]
+                passed_count = sum(1 for c in checks if c.passed)
+                all_passed = all(c.passed for c in checks)
+                quality_score = round(passed_count / len(checks), 3)
+                failed_names = [c.name for c in checks if not c.passed]
+                summary = (
+                    f"VERIFIED PASS ({passed_count}/{len(checks)} checks incl. LLM judge, quality={quality_score:.2f})."
+                    if all_passed
+                    else f"VERIFIED FAIL ({passed_count}/{len(checks)} checks failed: {', '.join(failed_names)})."
+                )
+                evidence_sha = sha256_hex(
+                    canonical_json({"bundle": quiz_bundle, "checks": [c.model_dump() for c in checks]})
+                )
+                verdict = verdict.model_copy(
+                    update={
+                        "passed": all_passed,
+                        "quality_score": quality_score,
+                        "summary": summary,
+                        "checks": checks,
+                        "evidence_sha256": evidence_sha,
+                    }
+                )
+            except Exception as exc:
+                # Never crash verification if an optional external API key fails transiently.
+                note = f"LLM semantic judge unavailable ({type(exc).__name__}); deterministic checks kept."
+                verdict = verdict.model_copy(update={"summary": f"{verdict.summary} [{note}]"})
         return verdict.model_dump()
 
 

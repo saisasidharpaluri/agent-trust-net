@@ -102,6 +102,19 @@ function applySnapshot(snap) {
 }
 
 function renderTopState() {
+  const llm = state.snapshot.llm_status;
+  const llmPill = document.getElementById("llm-pill");
+  if (llm && llmPill) {
+    if (llm.mode === "llm") {
+      llmPill.className = "pill badge-info";
+      llmPill.textContent = `LLM: ${llm.provider}`;
+      llmPill.title = `${llm.provider} (${llm.model}) — ${llm.reason}`;
+    } else {
+      llmPill.className = "pill pill-muted";
+      llmPill.textContent = "AI: Deterministic";
+      llmPill.title = llm.reason || "Zero-key deterministic mode";
+    }
+  }
   const estop = Boolean(state.snapshot.emergency_stop);
   const btn = document.getElementById("btn-estop");
   if (estop) {

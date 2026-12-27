@@ -18,6 +18,7 @@ from agenttrust.config import DEFAULT_CONFIG, AppConfig
 from agenttrust.crypto import generate_keypair, now_ms, verify_envelope_crypto
 from agenttrust.discovery import DiscoveryEngine
 from agenttrust.ledger import AuditLedger
+from agenttrust.llm import LLMBackend, LLMStatus, resolve_llm_backend
 from agenttrust.models import (
     AgentProfile,
     AgentRegistration,
@@ -40,8 +41,26 @@ from agenttrust.trust import TrustEngine
 class AgentTrustHub:
     """Single source of truth for agent registry, security checks, and human control."""
 
-    def __init__(self, config: AppConfig = DEFAULT_CONFIG, *, db_path: str | None = None) -> None:
+    def __init__(
+        self,
+        config: AppConfig = DEFAULT_CONFIG,
+        *,
+        db_path: str | None = None,
+        llm_mode: str | None = None,
+        llm_backend: LLMBackend | None = None,
+    ) -> None:
         self.config = config
+        if llm_backend is not None:
+            self.llm_backend: LLMBackend | None = llm_backend
+            self.llm_status = LLMStatus(
+                mode="llm",
+                provider=llm_backend.provider,
+                model=llm_backend.model,
+                reason="Injected custom LLM backend.",
+            )
+        else:
+            self.llm_backend, self.llm_status = resolve_llm_backend(llm_mode)
+
         resolved_db = db_path if db_path is not None else config.db_path
         self.store = SQLiteStore(resolved_db)
         self.ledger = AuditLedger(self.store)
@@ -492,6 +511,12 @@ class AgentTrustHub:
     def get_snapshot(self) -> dict[str, Any]:
         return {
             "emergency_stop": self.is_emergency_stopped(),
+            "llm_status": {
+                "mode": self.llm_status.mode,
+                "provider": self.llm_status.provider,
+                "model": self.llm_status.model,
+                "reason": self.llm_status.reason,
+            },
             "topics": [
                 {"key": k, "title": v["title"], "grade": v["grade"]}
                 for k, v in self.topics.items()

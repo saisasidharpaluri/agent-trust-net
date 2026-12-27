@@ -101,6 +101,8 @@ def create_app(hub: AgentTrustHub | None = None) -> FastAPI:
             "status": "ok",
             "emergency_stop": active_hub.is_emergency_stopped(),
             "agent_count": len(active_hub.store.list_agents()),
+            "llm_mode": active_hub.llm_status.mode,
+            "llm_provider": active_hub.llm_status.provider,
         }
 
     @app.get("/api/state")
