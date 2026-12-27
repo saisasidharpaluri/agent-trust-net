@@ -46,11 +46,20 @@ python -m agenttrust attack all
 # Verify SHA-256 hash-chain integrity of an existing database ledger
 python -m agenttrust verify-ledger --db agenttrust.db
 
-# Run the automated test suite
+# Run the automated test suite (18 tests)
 python -m pytest -v
 ```
 
+### Break It Yourself (Custom Live HTTP Attack Probe)
+With `python -m agenttrust serve --port 8000` running, run in a second terminal to send your own forged signature, tampered payload, nonce replay, and unsolicited fake review straight to the live REST API:
+
+```bash
+python scripts/try_attack_http.py
+```
+
 Available topics: `photosynthesis`, `newtons_laws`, `water_cycle`, `circuits`.
+
+> **PDF One-Pager:** A print-ready 1-page summary is included at **[docs/AgentTrust-One-Pager.pdf](docs/AgentTrust-One-Pager.pdf)** (regenerate anytime with `python scripts/build_one_pager_pdf.py`).
 
 ---
 

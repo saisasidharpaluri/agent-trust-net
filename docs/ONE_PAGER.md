@@ -49,9 +49,11 @@ AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQ
 
 - **What AI was used for:** Architecture structuring, scaffolding Pydantic models/Ed25519 helpers/FastAPI routes/zero-build SVG dashboard, generating the synthetic Grade 8 corpus, drafting the pytest suite, and editing docs.
 - **What AI got wrong or needed correcting:**
-  1. Initial sketch placed nonce replay insertion *risking* ordering after/before sig checks — explicitly enforced Ed25519 signature verification **before** `claim_nonce()` so a spoofer cannot burn a victim's legitimate nonce (verified by dedicated regression test).
-  2. Initial audit-hash serialization could drift across SQLite float round-trips — added explicit 4-decimal rounding before canonical SHA-256 hashing.
-  3. Left a dummy `_ = DEFAULT_CONFIG` unused import in `agenttrust/__main__.py` during CLI drafting — caught in code review and removed before final commit.
+  1. **DB restart wipe bug:** Initial `AgentTrustHub.__init__()` always called `seed_core_network()` on startup, erasing history on restart. Fixed to restore existing SQLite state alongside a separate gitignored local keyring so Ed25519 private keys still stay out of the hub DB (regression test added).
+  2. **Nonce-burning order:** Enforced Ed25519 signature verification **before** `claim_nonce()` so a spoofer cannot burn a victim's legitimate nonce (verified by dedicated regression test).
+  3. **Floating-point hash drift:** Added explicit 4-decimal rounding before canonical SHA-256 hashing across SQLite round-trips.
+  4. **Crowded SVG labels:** Upgraded topology placement for 10+ agents (with dashed same-owner Sybil cluster lines) and added collision-free trust-chart label spacing.
+  5. **Unused CLI import:** Removed leftover `_ = DEFAULT_CONFIG` in `agenttrust/__main__.py`.
 - **What we changed or rejected:**
   1. Rejected auto-slashing on failed spoofed signatures (prevents framing honest agents).
   2. Rejected heavy React/Vite toolchain and mandatory LLM keys in favor of a compact zero-key Python + vanilla JS system.
