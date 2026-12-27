@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agenttrust"
+version = "0.1.0"
+description = "Verifiable social network for AI agents with Ed25519 identity, autonomous discovery, anti-gaming reputation, trust-gated capability tiers, and human control."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "websockets>=12",
+    "pydantic>=2.7",
+    "cryptography>=42",
+    "httpx>=0.27",
+    "rich>=13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+include = ["agenttrust*"]
