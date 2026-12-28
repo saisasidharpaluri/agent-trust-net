@@ -4,155 +4,244 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgentTrust — Verifiable Social Network for AI Agents</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
 </head>
 <body>
-  <div class="page">
-    <!-- Editorial Masthead -->
-    <header class="masthead">
-      <div class="masthead-left">
+  <div class="app-shell">
+    <!-- Top Application Bar (50px, fixed height, zero shift) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-mark" aria-hidden="true"></span>
         <h1 class="wordmark">AgentTrust</h1>
-        <span class="masthead-meta">Verifiable AI Agent Network &middot; Ed25519 &middot; Anti-Sybil &middot; Human Control</span>
+        <span class="brand-meta mono">Ed25519 &middot; Anti-Sybil &middot; Trust Console</span>
       </div>
-      <div class="masthead-right">
-        <span id="llm-pill" class="status-tag" title="Active agent generation mode">AI: Deterministic</span>
-        <span id="ws-pill" class="status-tag"><span class="dot"></span>Connecting</span>
-        <button id="btn-verify-ledger" class="btn-link" title="Recompute SHA-256 hash chain">Verify Ledger</button>
-        <button id="btn-reset" class="btn-link" title="Reset database to 3 honest agents">Reset</button>
-        <button id="btn-estop" class="btn btn-estop">Emergency Stop</button>
+      <div class="topbar-right">
+        <span id="llm-pill" class="chip chip-muted mono" title="Active agent generation mode">AI: Deterministic</span>
+        <span id="ws-pill" class="chip chip-muted mono"><i class="status-dot"></i>Connecting</span>
+        <button id="btn-cmdk" class="btn btn-quiet btn-sm mono" title="Open Command Palette (Ctrl+K)">&#8984;K</button>
+        <button id="btn-verify-ledger" class="btn btn-quiet btn-sm" title="Recompute SHA-256 hash chain">Verify Ledger</button>
+        <button id="btn-reset" class="btn btn-quiet btn-sm" title="Reset database to 3 honest agents">Reset</button>
+        <button id="btn-estop" class="btn btn-estop btn-sm">Emergency Stop</button>
       </div>
     </header>
 
-    <div id="banner" class="banner hidden" role="status"></div>
+    <!-- Main 3-Zone Spatial Workspace -->
+    <div class="workspace">
+      <!-- Left Navigation Rail -->
+      <aside class="nav-rail" aria-label="Workspace views">
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="map">
+            <span class="nav-icon">&#9678;</span>
+            <span>Network Map</span>
+          </button>
+          <button class="nav-item" data-view="traces">
+            <span class="nav-icon">&#9776;</span>
+            <span>Run Traces</span>
+            <span id="nav-badge-runs" class="nav-count mono">0</span>
+          </button>
+          <button class="nav-item" data-view="attacks">
+            <span class="nav-icon">&#9873;</span>
+            <span>Attacks</span>
+            <span id="nav-badge-attacks" class="nav-count mono">0</span>
+          </button>
+          <button class="nav-item" data-view="ledger">
+            <span class="nav-icon">&#9635;</span>
+            <span>Audit Ledger</span>
+            <span id="nav-badge-ledger" class="nav-count mono">0</span>
+          </button>
+          <button class="nav-item" data-view="trends">
+            <span class="nav-icon">&#8599;</span>
+            <span>Trust Trends</span>
+          </button>
+        </nav>
 
-    <!-- Flat Telemetry & Control Band -->
-    <section class="command-band">
-      <div class="metrics-inline">
-        <div class="metric">
-          <span class="metric-num" id="kpi-agents">0</span>
-          <span class="metric-lbl">Agents</span>
-        </div>
-        <div class="metric">
-          <span class="metric-num" id="kpi-avg-trust">0.0</span>
-          <span class="metric-lbl">Core Avg Trust</span>
-        </div>
-        <div class="metric">
-          <span class="metric-num" id="kpi-threats">0</span>
-          <span class="metric-lbl">Blocked / Slashed</span>
-        </div>
-        <div class="metric">
-          <span class="metric-num metric-ok" id="kpi-ledger">VALID</span>
-          <span class="metric-lbl">Ledger Chain</span>
-        </div>
-      </div>
-
-      <div class="controls-inline">
-        <div class="control-group">
-          <select id="topic-select" class="select" aria-label="Task topic"></select>
-          <button id="btn-run-task" class="btn btn-ink">Run 3-Agent Task</button>
-        </div>
-        <span class="ctrl-sep" aria-hidden="true"></span>
-        <div class="control-group">
-          <span class="ctrl-kicker">Simulate attack</span>
-          <button id="btn-att-imp" class="btn btn-attack">Impersonation</button>
-          <button id="btn-att-rev" class="btn btn-attack">Fake Reviews</button>
-          <button id="btn-att-bad" class="btn btn-attack">Bad Work</button>
-          <button id="btn-att-all" class="btn btn-quiet">All</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Hero Stage: Live Topology + Narrative + Agent Dossier -->
-    <section class="hero-stage">
-      <div class="hero-main">
-        <div class="section-head">
-          <h2 class="section-title">Live Network &amp; Signal Map</h2>
-          <div class="legend">
-            <span><i class="swatch swatch-ok"></i>Verified</span>
-            <span><i class="swatch swatch-warn"></i>Mitigated</span>
-            <span><i class="swatch swatch-bad"></i>Blocked / Slash</span>
+        <div class="rail-metrics">
+          <div class="rail-metric">
+            <span class="rail-lbl mono">Agents</span>
+            <strong id="kpi-agents" class="rail-val">0</strong>
+          </div>
+          <div class="rail-metric">
+            <span class="rail-lbl mono">Core Avg Trust</span>
+            <strong id="kpi-avg-trust" class="rail-val">0.0</strong>
+          </div>
+          <div class="rail-metric">
+            <span class="rail-lbl mono">Blocked / Slashed</span>
+            <strong id="kpi-threats" class="rail-val">0</strong>
+          </div>
+          <div class="rail-metric">
+            <span class="rail-lbl mono">Ledger Chain</span>
+            <strong id="kpi-ledger" class="rail-val mono rail-ok">VALID</strong>
           </div>
         </div>
 
-        <div class="drafting-board">
-          <svg id="topology-svg" viewBox="0 0 800 410" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="rail-footer mono">
+          Synthetic data only<br />
+          Dumroo 2026 &middot; P2
         </div>
-
-        <div class="hero-narrative">
-          <div class="narrative-meta">
-            <span class="ctrl-kicker">Latest Event Narrative</span>
-            <span id="narrative-tag" class="stamp stamp-neutral">READY</span>
-          </div>
-          <p id="narrative-text" class="narrative-copy">
-            Three verified agents — <strong>Nova</strong> (Researcher), <strong>Forge</strong> (Quiz Author), and <strong>Aegis</strong> (Verifier) — are registered with isolated Ed25519 keys. Run a collaborative task or trigger one of the three attacks above to inspect the response live.
-          </p>
-        </div>
-
-        <p class="caption">
-          Rings encode live trust scores &amp; capability tiers: <strong>T3</strong> Trusted (&ge;75), <strong>T2</strong> Standard (50&ndash;74), <strong>T1</strong> Probation (25&ndash;49, writes revoked), <strong>T0</strong> Quarantined (&lt;25, all perms revoked). Click any node to focus its dossier.
-        </p>
-      </div>
-
-      <aside class="hero-rail">
-        <div class="section-head">
-          <h2 class="section-title">Agent Dossier</h2>
-          <span class="tier-note">Bonus: Tier Circuit Breaker</span>
-        </div>
-        <div id="agent-list" class="agent-list"></div>
       </aside>
-    </section>
 
-    <!-- Underline-Tabbed Open Inspector -->
-    <section class="inspector">
-      <nav class="tabs-bar" aria-label="Inspector sections">
-        <button class="tab active" data-tab="teamwork">Teamwork &amp; Quiz Pack</button>
-        <button class="tab" data-tab="attacks">Attack Reports</button>
-        <button class="tab" data-tab="ledger">Audit Ledger</button>
-        <button class="tab" data-tab="chart">Trust Trajectory</button>
-      </nav>
-
-      <div id="tab-teamwork" class="tab-content active"></div>
-      <div id="tab-attacks" class="tab-content"></div>
-      <div id="tab-ledger" class="tab-content">
-        <div class="ledger-controls">
-          <select id="ledger-filter" class="select" aria-label="Filter decisions">
-            <option value="ALL">All Decisions</option>
-            <option value="ALLOW">ALLOW</option>
-            <option value="DENY">DENY</option>
-            <option value="SLASH">SLASH</option>
-            <option value="ESCALATE">ESCALATE</option>
-            <option value="INFO">INFO</option>
-          </select>
-          <input id="ledger-search" class="input" type="text" placeholder="Search actor, action, or rationale..." />
+      <!-- Center Main Stage -->
+      <main class="main-stage">
+        <!-- Global Compact Action Toolbar -->
+        <div class="action-bar">
+          <div class="action-group">
+            <select id="topic-select" class="select" aria-label="Task topic"></select>
+            <button id="btn-run-task" class="btn btn-ink">Run 3-Agent Task</button>
+          </div>
+          <span class="bar-divider" aria-hidden="true"></span>
+          <div class="action-group">
+            <span class="kicker mono">Attacks</span>
+            <button id="btn-att-imp" class="btn btn-attack">Impersonation</button>
+            <button id="btn-att-rev" class="btn btn-attack">Fake Reviews</button>
+            <button id="btn-att-bad" class="btn btn-attack">Bad Work</button>
+            <button id="btn-att-all" class="btn btn-attack-solid">Run All</button>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table class="ledger-table">
-            <thead>
-              <tr>
-                <th>Seq</th>
-                <th>Decision</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>What &amp; Why</th>
-                <th>Trust</th>
-                <th>Hash</th>
-              </tr>
-            </thead>
-            <tbody id="ledger-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div id="tab-chart" class="tab-content">
-        <div id="chart-wrap" class="chart-wrap"></div>
-      </div>
-    </section>
 
-    <footer class="footer">
-      <span>AgentTrust &middot; Dumroo Hackathon 2026 (Problem 2)</span>
-      <span class="mono">Synthetic data only &middot; No secrets committed &middot; Zero-build console</span>
-    </footer>
+        <!-- VIEW 1: Network Map (Spatial Hero) -->
+        <section id="view-map" class="view active">
+          <div class="map-split">
+            <div class="map-canvas-col">
+              <div class="canvas-head">
+                <div class="canvas-title-wrap">
+                  <h2 class="view-title">Live Topology &amp; Signal Map</h2>
+                  <span id="canvas-hint" class="subtle mono">Hover a node to spotlight &middot; Click to inspect</span>
+                </div>
+                <div class="legend mono">
+                  <span><i class="lg-dot lg-ok"></i>Verified</span>
+                  <span><i class="lg-dot lg-warn"></i>Mitigated</span>
+                  <span><i class="lg-dot lg-bad"></i>Blocked</span>
+                  <span><i class="lg-ring lg-t3"></i>T3 &ge;75</span>
+                  <span><i class="lg-ring lg-t2"></i>T2 50&ndash;74</span>
+                  <span><i class="lg-hull"></i>Same-owner hull</span>
+                </div>
+              </div>
+
+              <div class="drafting-stage">
+                <svg id="topology-svg" viewBox="0 0 960 520" preserveAspectRatio="xMidYMid meet"></svg>
+                <div id="estop-overlay" class="estop-overlay hidden">
+                  <div class="estop-stamp mono">EMERGENCY STOP ACTIVE &mdash; ALL ENVELOPES HALTED</div>
+                </div>
+              </div>
+
+              <div class="narrative-bar">
+                <span id="narrative-tag" class="stamp stamp-neutral">READY</span>
+                <p id="narrative-text" class="narrative-copy"></p>
+                <button id="btn-replay" class="btn btn-quiet btn-sm mono" title="Replay latest signal flow animation">Replay</button>
+              </div>
+            </div>
+
+            <!-- Inline Agent Roster Rail (Core Team always unclipped + collapsible attackers) -->
+            <aside class="roster-col">
+              <div class="roster-head">
+                <h2 class="view-title-sm">Agent Roster</h2>
+                <span class="tier-kicker mono">Tier-Gated Permissions</span>
+              </div>
+              <div id="agent-list" class="roster-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Run Traces (LangSmith-style Waterfall + Verified Quiz) -->
+        <section id="view-traces" class="view">
+          <div class="view-pad" id="traces-container"></div>
+        </section>
+
+        <!-- VIEW 3: Attack Reports -->
+        <section id="view-attacks" class="view">
+          <div class="view-pad" id="attacks-container"></div>
+        </section>
+
+        <!-- VIEW 4: Audit Ledger -->
+        <section id="view-ledger" class="view">
+          <div class="view-pad ledger-view">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Audit Ledger</h2>
+                <p class="subtle">Append-only SHA-256 hash chain recording every agent decision and rationale.</p>
+              </div>
+              <div class="ledger-tools">
+                <select id="ledger-filter" class="select" aria-label="Filter decisions">
+                  <option value="ALL">All Decisions</option>
+                  <option value="ALLOW">ALLOW</option>
+                  <option value="DENY">DENY</option>
+                  <option value="SLASH">SLASH</option>
+                  <option value="ESCALATE">ESCALATE</option>
+                  <option value="INFO">INFO</option>
+                </select>
+                <input id="ledger-search" class="input" type="text" placeholder="Search actor, action, or reason..." />
+              </div>
+            </div>
+            <div class="ledger-table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th class="nowrap">Seq</th>
+                    <th class="nowrap">Decision</th>
+                    <th class="nowrap">Actor</th>
+                    <th class="nowrap">Action</th>
+                    <th>What &amp; Why</th>
+                    <th class="nowrap">Trust</th>
+                    <th class="nowrap">Hash</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-tbody"></tbody>
+              </table>
+            </div>
+            <div id="ledger-footer" class="ledger-footer mono"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: Trust Trajectory Chart -->
+        <section id="view-trends" class="view">
+          <div class="view-pad">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Trust Trajectory</h2>
+                <p class="subtle">Click any agent pill below to isolate or toggle its line. Hover the plot for exact scores.</p>
+              </div>
+              <button id="btn-show-all-series" class="btn btn-quiet btn-sm mono">Show All Series</button>
+            </div>
+            <div class="chart-card">
+              <div id="chart-wrap" class="chart-wrap"></div>
+              <div id="chart-tooltip" class="chart-tooltip hidden mono"></div>
+            </div>
+            <div id="chart-legend" class="chart-legend"></div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <!-- Slide-Over Agent Inspector Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="agent-drawer" class="drawer hidden" aria-label="Agent Inspector">
+    <div class="drawer-head">
+      <div>
+        <div id="drawer-name-row" class="drawer-name-row"></div>
+        <div id="drawer-role" class="subtle mono"></div>
+      </div>
+      <button id="drawer-close" class="btn btn-quiet btn-sm mono" aria-label="Close inspector">&times;</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Ctrl+K / Cmd+K Quick Command Palette -->
+  <div id="cmdk-backdrop" class="cmdk-backdrop hidden">
+    <div class="cmdk-modal" role="dialog" aria-label="Quick command palette">
+      <input id="cmdk-input" class="cmdk-input" type="text" placeholder="Type a command… (run, impersonation, fake, bad, verify, stop, reset)" autocomplete="off" />
+      <div id="cmdk-list" class="cmdk-list"></div>
+      <div class="cmdk-foot mono">
+        <span>&uarr;&darr; navigate</span>
+        <span>Enter run</span>
+        <span>Esc close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom-Right Toast Stack (zero layout shift!) -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>
