@@ -144,7 +144,7 @@ def build_pdf() -> None:
         [
             Paragraph("<b>Bad Work</b><br/>Sloppy vs. Forge", cell_s),
             Paragraph("Fake citation FAKE-999, answer_index=99, duplicate prompts, todo/lorem ipsum filler; then repeat offense.", cell_s),
-            Paragraph("Verifier caught 0/7 checks, quarantined artifact, auto-revoked write perm, tripped T0 quarantine on repeat, and <b>self-healed</b> via Forge.", cell_s),
+            Paragraph("Verifier caught <b>0/7 passed</b> (all 7 failed), quarantined artifact, auto-revoked write perm, tripped T0 quarantine on repeat, and <b>self-healed</b> via Forge.", cell_s),
             Paragraph("Sloppy: <b>52.0 &rarr; 34.0</b> (Probation) <b>&rarr; 16.0</b> (Quarantined, [] perms).", cell_s),
             Paragraph("<b>CAUGHT</b><br/>(self-healed)", cell_b),
         ],
@@ -206,11 +206,11 @@ def build_pdf() -> None:
     story.append(Paragraph("4. AI Log (What We Used AI For, Mistakes Caught &amp; Changes Made)", h2_s))
     ai_rows = [
         [Paragraph("<b>Used AI For</b>", cell_b), Paragraph("Modular architecture planning, Pydantic/Ed25519/FastAPI/UI scaffolding, optional Gemini/OpenAI adapter (<font face='Courier'>llm.py</font>), synthetic corpus, pytest suite (24 tests), Rich CLI, judge HTTP script, and docs.", cell_s)],
-        [Paragraph("<b>Mistakes Caught</b>", cell_b), Paragraph("<b>(a) DB restart wipe:</b> initial hub always called <font face='Courier'>seed_core_network()</font> on boot; fixed to restore existing SQLite state using a separate gitignored keyring (regression test added). "
-                                                          "<b>(b) Nonce-burning order:</b> enforced Ed25519 verification strictly before <font face='Courier'>claim_nonce()</font>. "
-                                                          "<b>(c) Float hash drift:</b> rounded scores to 4 decimals before SHA-256 hashing. "
-                                                          "<b>(d) Chart/topology overlap:</b> added collision-free label spacing &amp; Sybil cluster outlines. "
-                                                          "<b>(e) Unused import:</b> removed leftover <font face='Courier'>DEFAULT_CONFIG</font> in CLI.", cell_s)],
+        [Paragraph("<b>Mistakes Caught</b>", cell_b), Paragraph("<b>(a) DB restart wipe:</b> fixed <font face='Courier'>hub.py</font> to persist SQLite state via a separate gitignored keyring. "
+                                                          "<b>(b) Nonce-burning order:</b> Ed25519 verification runs before <font face='Courier'>claim_nonce()</font>. "
+                                                          "<b>(c) Verifier wording:</b> fixed <font face='Courier'>0/7 checks failed</font> &rarr; <font face='Courier'>0/7 checks passed; failed:</font>. "
+                                                          "<b>(d) Live UI audit:</b> rebuilt into spatial v2 console with hull clustering, packet replay, <font face='Courier'>74.9</font> rounding fix, non-spiderweb chart, &amp; <font face='Courier'>?v=2</font> cache-busting. "
+                                                          "<b>(e) Float hash drift &amp; CLI import:</b> 4-decimal rounding &amp; removed unused <font face='Courier'>DEFAULT_CONFIG</font>.", cell_s)],
         [Paragraph("<b>Rejected / Changed</b>", cell_b), Paragraph("Rejected auto-slashing on unverified spoofed signatures (prevents framing honest agents), rejected two separate bonus concepts in favor of one clear bonus, rejected React/Vite &amp; mandatory LLM APIs, and reported the +0.50 Sybil leak honestly instead of hiding it.", cell_s)],
     ]
     t_ai = Table(ai_rows, colWidths=[1.38 * inch, 6.16 * inch])

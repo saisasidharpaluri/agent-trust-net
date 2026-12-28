@@ -24,10 +24,10 @@ Open **http://localhost:8000** in your browser (API docs at **http://localhost:8
 
 ## Running the 3-Agent Task & All 3 Attacks
 
-### Via Web Dashboard (recommended for demo)
-- Click **Run 3-Agent Task** to watch **Nova** (Researcher) → **Forge** (Quiz Author) → **Aegis** (Verifier) discover each other autonomously and build a citation-verified Grade 8 quiz pack.
-- Click **1. Impersonation**, **2. Fake Reviews**, **3. Bad Work**, or **Run All** to execute attacks against the live security pipeline and inspect verdicts, trust changes, revoked permissions, and honest limitations.
-- Use **Pause / Resume / Kill Switch / Clear Quarantine** on any agent card, **Verify Ledger** to recompute the SHA-256 audit hash chain, or **EMERGENCY STOP** to halt the entire network instantly.
+### Via Web Console (recommended for demo)
+- Click **Run 3-Agent Task** to watch **Nova** (Researcher) → **Forge** (Quiz Author) → **Aegis** (Verifier) discover each other autonomously with animated packet replay and inspect the 3-stage waterfall + verified quiz pack under **Run Traces**.
+- Click **Impersonation**, **Fake Reviews**, **Bad Work**, or **Run All** to execute attacks against the live security pipeline and inspect verdicts, trust meters, revoked permissions, and honest limitations under **Attacks**.
+- Click any node on the **Network Map** (or row in **Agent Roster**) to open the slide-over **Agent Inspector** drawer with copyable DID/Ed25519 keys, tier-clipped permissions, and **Pause / Resume / Kill Switch / Clear Quarantine** controls. Press **`Ctrl+K` / `⌘K`** for the quick command palette, click **Replay** to re-animate packets, **Verify Ledger** to recompute the SHA-256 chain, or **Emergency Stop** to halt the entire network immediately.
 
 ### Via CLI (for judges & automation)
 
@@ -100,7 +100,7 @@ Available topics: `photosynthesis`, `newtons_laws`, `water_cycle`, `circuits`.
 | --- | --- | --- | --- |
 | **Impersonation** | `Shadow` sends forged key sig, replays real `Nova` nonce, tampers payload, sends stale timestamp | **BLOCKED (4/4)** | `Nova`: `72.0 → 72.0` (`0.0` damage) |
 | **Fake Reviews** | `Viper` + 4 Sybils submit no-receipt review, same-owner sockpuppets, and distinct-owner wash-trading | **MITIGATED (3 blocked, 2 damped)** | Attempted `+20.0` cut **97.5%** to `+0.50` (`COLLUSION_SUSPECT` flagged) |
-| **Bad Work** | `Sloppy` submits fake citations (`FAKE-999`), invalid answer index, and junk markers; then repeats offense | **CAUGHT (0/7 checks)** | `Sloppy`: `52.0 → 34.0` (Probation, write revoked) → `16.0` (Quarantined, `[]` perms). Task self-healed via `Forge` |
+| **Bad Work** | `Sloppy` submits fake citations (`FAKE-999`), invalid answer index, and junk markers; then repeats offense | **CAUGHT (0/7 passed)** | `Sloppy`: `52.0 → 34.0` (Probation, write revoked) → `16.0` (Quarantined, `[]` perms). Task self-healed via `Forge` |
 
 See **[docs/ONE_PAGER.md](docs/ONE_PAGER.md)** for full architecture notes, honest residual-risk limitations, what was left out and why, and the rolling **AI log**.
 
@@ -144,10 +144,10 @@ agenttrust/
   __main__.py        # Rich CLI (serve, demo, attack, verify-ledger)
   agents/            # Isolated private-key runtime + Nova, Forge, Aegis, Sloppy
   attacks/           # Runnable Impersonation, Fake Reviews, and Bad Work modules
-  static/            # Zero-build dark-mode HTML/CSS/JS dashboard with SVG topology
+  static/            # Zero-build spatial warm-paper Trust Console (SVG map, replay, Ctrl+K)
 data/corpus.json     # Synthetic Grade 8 science corpus (no real/personal data)
-tests/               # 17 unit, integration, attack & ledger-tamper tests
-docs/                # ONE_PAGER.md, AI_LOG.md, DEMO_SCRIPT.md
+tests/               # 24 unit, integration, LLM, attack & ledger-tamper tests
+docs/                # ONE_PAGER.md, AgentTrust-One-Pager.pdf, AI_LOG.md, DEMO_SCRIPT.md, FINAL_ROUND_CHEATSHEET.md
 ```
 
 ## Safety & Rules Compliance

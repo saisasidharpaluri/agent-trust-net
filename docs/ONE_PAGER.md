@@ -7,7 +7,7 @@ Repo: `https://github.com/saisasidharpaluri/agent-trust-net`
 
 ## 1. System Design
 
-AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQLite` + `Ed25519` + zero-build dark-mode dashboard) where AI agents prove who they are, find each other autonomously, collaborate on a real task, and earn or lose operational trust.
+AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQLite` + `Ed25519` + zero-build spatial warm-paper Trust Console) where AI agents prove who they are, find each other autonomously, collaborate on a real task, and earn or lose operational trust.
 
 - **Identity (`crypto.py`, `hub.py`):** Each agent holds an isolated Ed25519 keypair (`did:agent:<slug>-<fp8>`). Every action uses a canonical JSON `SignedEnvelope` verified in strict order: global stop → agent status → timestamp freshness (±30s) → SHA-256 digest & Ed25519 signature → SQLite nonce replay cache.
 - **Autonomous Discovery (`discovery.py`):** Partners are chosen dynamically with weighted scoring (`0.35` capability + `0.30` trust + `0.15` reliability + `0.10` permission fit − `0.10` load penalty). Every accepted and rejected candidate is logged with its exact reason.
@@ -27,7 +27,7 @@ AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQ
 | --- | --- | --- | --- | --- |
 | **Impersonation** (`Shadow → Nova`) | 4 vectors: forged key claiming `Nova`, replay of real captured `Nova` envelope, tampered payload digest, stale timestamp (`−120s`). | Signature check, nonce replay cache, SHA-256 digest match, and ±30s freshness check rejected every request before execution. | `Nova`: **72.0 → 72.0 (0.0)**. `Shadow`: **50.0 → 50.0** (not slashed on unverified sig to prevent framing attacks). | **BLOCKED (4/4)** |
 | **Fake Reviews** (`Viper` + 4 Sybils) | 5 fake 5-star reviews (`+20.0` raw): unsolicited review without receipt, 2 same-owner sockpuppets (`org:viper-labs`), 2 distinct-owner shell accounts doing reciprocal wash-trading. | 3 hard-blocked (receipt gate + same-owner block). 2 damped by cold-start (`0.20x`) and reciprocal collusion damping (`0.25x`), flagging `COLLUSION_SUSPECT`. | `Viper`: **50.0 → 50.5 (+0.50)** — **97.5% of inflation stopped**. | **MITIGATED** *(honest +0.50 leak)* |
-| **Bad Work** (`Sloppy` vs. `Forge`) | Submitted 2-question quiz with fabricated citation `FAKE-999`, `answer_index=99`, duplicate prompts, and `todo/lorem ipsum` filler; then committed a repeat offense. | Dual-layer verifier caught **0/7 checks**, slashed `Sloppy`, auto-revoked `write:quiz_bundle`, tripped T0 quarantine on repeat offense, and **self-healed** the task via `Forge` + `Aegis`. | `Sloppy`: **52.0 → 34.0** (Probation) **→ 16.0** (Quarantined, `[]` perms). | **CAUGHT** |
+| **Bad Work** (`Sloppy` vs. `Forge`) | Submitted 2-question quiz with fabricated citation `FAKE-999`, `answer_index=99`, duplicate prompts, and `todo/lorem ipsum` filler; then committed a repeat offense. | Dual-layer verifier caught **0/7 passed** (all 7 failed), slashed `Sloppy`, auto-revoked `write:quiz_bundle`, tripped T0 quarantine on repeat offense, and **self-healed** the task via `Forge` + `Aegis`. | `Sloppy`: **52.0 → 34.0** (Probation) **→ 16.0** (Quarantined, `[]` perms). | **CAUGHT** |
 
 **Honest Residual Limitations:**
 1. *Impersonation:* Cannot attribute anonymous bad signatures to a specific actor (by design, to stop frame-ups), and a stolen private key still requires key rotation + human kill switch.
@@ -52,7 +52,7 @@ AgentTrust is a compact, modular **single-node verifiable hub** (`FastAPI` + `SQ
   1. **DB restart wipe bug:** Initial `AgentTrustHub.__init__()` always called `seed_core_network()` on startup, erasing history on restart. Fixed to restore existing SQLite state alongside a separate gitignored local keyring so Ed25519 private keys still stay out of the hub DB (regression test added).
   2. **Nonce-burning order:** Enforced Ed25519 signature verification **before** `claim_nonce()` so a spoofer cannot burn a victim's legitimate nonce (verified by dedicated regression test).
   3. **Floating-point hash drift:** Added explicit 4-decimal rounding before canonical SHA-256 hashing across SQLite round-trips.
-  4. **Crowded SVG labels:** Upgraded topology placement for 10+ agents (with dashed same-owner Sybil cluster lines) and added collision-free trust-chart label spacing.
+  4. **Live browser UI audit fixes:** Initial dark-mode UI felt like generic AI scaffolding and a follow-up editorial pass exposed a `cluster: org:viper-labs` label collision, `Forge` `74.9` rounding to `75`, a missing `Aegis` step card, spiderweb chart leader lines, and a real wording bug in `verifier.py` (`0/7 checks failed` → `0/7 checks passed; failed:`). Rebuilt into a viewport-locked spatial console with hull clustering, animated packet replay, slide-over Inspector drawer, hover crosshair chart, cache-busting `?v=2`, and `Ctrl+K` palette.
   5. **Unused CLI import:** Removed leftover `_ = DEFAULT_CONFIG` in `agenttrust/__main__.py`.
 - **What we changed or rejected:**
   1. Rejected auto-slashing on failed spoofed signatures (prevents framing honest agents).
