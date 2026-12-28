@@ -209,7 +209,7 @@ def verify_quiz_bundle(
     summary = (
         f"VERIFIED PASS ({passed_count}/{len(checks)} checks, quality={quality_score:.2f})."
         if all_passed
-        else f"VERIFIED FAIL ({passed_count}/{len(checks)} checks failed: {', '.join(failed_names)})."
+        else f"VERIFIED FAIL ({passed_count}/{len(checks)} checks passed; failed: {', '.join(failed_names)})."
     )
     evidence_sha = sha256_hex(
         canonical_json({"bundle": quiz_bundle, "checks": [c.model_dump() for c in checks]})
